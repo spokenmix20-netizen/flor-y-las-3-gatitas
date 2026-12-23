@@ -1,0 +1,26 @@
+{
+  "name": "Flor y las 3 Gatitas",
+  "short_name": "Flor y Gatitas",
+  "description": "Juego cozy de 32 bits donde Flor busca a Mumi, Mila y Mora en 4 habitaciones con comida, juguetes escondidos y las cartas de Enzo.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#20152e",
+  "theme_color": "#20152e",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

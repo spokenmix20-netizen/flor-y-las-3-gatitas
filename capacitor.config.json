@@ -1,0 +1,10 @@
+{
+  "appId": "com.floryenzo.gatitas",
+  "appName": "Flor y las 3 Gatitas",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#20152e"
+  }
+}

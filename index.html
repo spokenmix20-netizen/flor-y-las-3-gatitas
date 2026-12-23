@@ -1,0 +1,2079 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#20152e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Flor y Gatitas" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>Flor y las 3 Gatitas — Edición 32 bits</title>
+  <style>
+    :root {
+      --bg-a: #20152e;
+      --bg-b: #120b1c;
+      --panel: #2b1d3a;
+      --panel-2: #3d2a52;
+      --gold: #ffd978;
+      --rose: #ff94b8;
+      --mint: #8ff0c9;
+      --cream: #fff5e8;
+      --muted: #cab8dc;
+      --border: #f0d0aa;
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 0%, #3a2452 0%, var(--bg-a) 50%, var(--bg-b) 100%);
+      color: var(--cream);
+      font-family: "Segoe UI", "Trebuchet MS", system-ui, sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 1220px;
+      height: 100%;
+      max-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 12px;
+    }
+
+    /* HUD estilo RPG 32 bits pulido */
+    #hud {
+      width: 100%;
+      max-width: 1080px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(180deg, rgba(64, 43, 86, 0.96), rgba(38, 25, 52, 0.96));
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+
+    .hud-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .hud-group.right { justify-content: flex-end; }
+
+    .cat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1.5px solid #6b5285;
+      background: rgba(24, 15, 34, 0.8);
+      color: #9e8ab3;
+      font-weight: 700;
+      font-size: 12px;
+      transition: all 0.2s ease;
+    }
+
+    .cat-pill.found {
+      border-color: var(--mint);
+      background: linear-gradient(180deg, #2b5c49, #1b3d30);
+      color: #effff8;
+      box-shadow: 0 0 10px rgba(143, 240, 201, 0.35);
+    }
+
+    .cat-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,0,0,0.45);
+    }
+
+    .room-center {
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .room-title {
+      color: var(--gold);
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.6px;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.55);
+    }
+
+    .room-sub {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .hud-btn {
+      background: linear-gradient(180deg, #52396e, #36244a);
+      color: var(--cream);
+      border: 1.5px solid #d9bc9a;
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #160c21;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+
+    .hud-btn:hover { background: linear-gradient(180deg, #67488a, #473061); }
+    .hud-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #160c21; }
+
+    /* Contenedor de pantalla principal (480x300 = 16:10 nítido 32 bits) */
+    #screen-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 1080px;
+      flex: 1 1 auto;
+      min-height: 0;
+      aspect-ratio: 480 / 300;
+      max-height: calc(100vh - 108px);
+      border: 3px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 42px rgba(255, 148, 184, 0.12);
+      overflow: hidden;
+      background: #140c1e;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Overlays */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle, rgba(28, 17, 42, 0.72), rgba(14, 8, 22, 0.88));
+      backdrop-filter: blur(2px);
+      z-index: 12;
+    }
+
+    .overlay.hidden { display: none; }
+
+    .card {
+      background: linear-gradient(180deg, #3c2952, #251836);
+      border: 3px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.2);
+      padding: 22px 26px;
+      max-width: 660px;
+      width: 94%;
+      text-align: center;
+    }
+
+    .card h1 {
+      margin: 0 0 4px;
+      font-size: clamp(22px, 3.6vw, 33px);
+      color: var(--gold);
+      letter-spacing: 0.8px;
+      text-shadow: 0 3px 0 #160c21;
+    }
+
+    .edition-tag {
+      display: inline-block;
+      background: linear-gradient(90deg, #ff7aa8, #ffd978);
+      color: #2b132a;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.8px;
+      margin-bottom: 10px;
+    }
+
+    .card p {
+      margin: 6px 0;
+      line-height: 1.5;
+      font-size: clamp(13px, 1.8vw, 14.5px);
+      color: #f4eafc;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px 14px;
+      margin: 14px auto 10px;
+      text-align: left;
+      max-width: 520px;
+      background: rgba(20, 12, 30, 0.55);
+      border: 1.5px solid #6b4e87;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+    }
+
+    .key {
+      display: inline-block;
+      background: var(--cream);
+      color: #24132f;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 800;
+      margin-right: 4px;
+      font-size: 11.5px;
+      box-shadow: 0 2px 0 #9f846b;
+    }
+
+    .btn-primary {
+      margin-top: 10px;
+      background: linear-gradient(180deg, #ffa4c4, #e86b97);
+      color: #2b0f23;
+      border: 2px solid #fff2f7;
+      border-radius: 9px;
+      box-shadow: 0 4px 0 #8a2c50, 0 8px 18px rgba(255, 130, 178, 0.35);
+      padding: 10px 26px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover { filter: brightness(1.07); }
+    .btn-primary:active { transform: translateY(2px); box-shadow: 0 2px 0 #8a2c50; }
+
+    .btn-secondary {
+      margin-top: 10px;
+      margin-left: 8px;
+      background: #422e59;
+      color: var(--cream);
+      border: 2px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 16px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Carta de Enzo */
+    .letter-paper {
+      background: linear-gradient(180deg, #fff9ec, #f7e6c4);
+      color: #3d2219;
+      border: 4px solid #b57b52;
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.6), inset 0 0 0 3px #ecd2a4;
+      padding: 22px 26px;
+      max-width: 560px;
+      width: 94%;
+      text-align: center;
+    }
+
+    .letter-seal {
+      display: inline-block;
+      background: linear-gradient(180deg, #e84b70, #b82348);
+      color: #fff2f5;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 0 #6e142a;
+    }
+
+    .letter-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: #8f2d4c;
+      margin: 0 0 12px;
+    }
+
+    .letter-body {
+      font-size: clamp(14.5px, 2.2vw, 17.5px);
+      line-height: 1.55;
+      font-weight: 700;
+      color: #3d2219;
+      background: rgba(255, 255, 255, 0.72);
+      border: 2px dashed #cca076;
+      border-radius: 8px;
+      padding: 15px 18px;
+      margin: 0 0 14px;
+    }
+
+    .letter-sign { font-size: 13.5px; color: #9c3857; font-weight: 800; margin-bottom: 10px; }
+
+    /* Álbum */
+    .album-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 54vh;
+      overflow-y: auto;
+      text-align: left;
+      margin: 12px 0;
+    }
+
+    .album-item {
+      background: #fff6e3;
+      color: #3b221a;
+      border: 2px solid #b57b52;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .album-item.locked {
+      background: rgba(26, 17, 36, 0.75);
+      color: #a692ba;
+      border-color: #5c4273;
+    }
+
+    /* Diálogo inferior */
+    #dialogue {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 12px;
+      background: linear-gradient(180deg, rgba(44, 28, 61, 0.96), rgba(26, 16, 38, 0.97));
+      border: 2.5px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.16);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 9;
+      cursor: pointer;
+    }
+
+    #dialogue.hidden { display: none; }
+    #dialogue-speaker { color: var(--gold); font-weight: 800; font-size: 12.5px; margin-bottom: 2px; }
+    #dialogue-text { color: var(--cream); font-size: clamp(12.5px, 1.8vw, 15px); line-height: 1.38; }
+    #dialogue-next { color: var(--rose); font-weight: 800; font-size: 12px; white-space: nowrap; animation: blink 0.95s infinite; }
+
+    @keyframes blink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0.35; } }
+
+    .stats-row { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+    .stat-box {
+      background: rgba(20, 12, 30, 0.65);
+      border: 1.5px solid #755694;
+      border-radius: 8px;
+      padding: 7px 12px;
+      color: var(--gold);
+      font-weight: 800;
+      font-size: 13px;
+    }
+
+    #bottom-bar {
+      width: 100%;
+      max-width: 1080px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+
+    /* Controles táctiles para Android (se muestran en pantallas táctiles o angostas) */
+    #touch-controls {
+      display: none;
+      width: 100%;
+      max-width: 640px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 4px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+      touch-action: none;
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 50px);
+      grid-template-rows: repeat(3, 46px);
+      gap: 4px;
+    }
+
+    .tbtn {
+      background: linear-gradient(180deg, #52396e, #312045);
+      color: var(--cream);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 16px;
+      box-shadow: 0 3px 0 #150b21;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tbtn:active, .tbtn.pressed {
+      transform: translateY(2px);
+      background: linear-gradient(180deg, #6f4e94, #452e61);
+      box-shadow: 0 1px 0 #150b21;
+    }
+
+    .action-pad {
+      display: grid;
+      grid-template-columns: repeat(2, auto);
+      gap: 8px;
+      align-items: center;
+    }
+
+    .tbtn-action {
+      min-width: 72px;
+      height: 50px;
+      padding: 0 12px;
+      font-size: 14px;
+    }
+
+    .tbtn-primary {
+      background: linear-gradient(180deg, #ffa4c4, #e06390);
+      color: #2b0f23;
+      border-color: #fff2f7;
+      box-shadow: 0 3px 0 #7d2546;
+    }
+
+    @media (pointer: coarse), (max-width: 900px) {
+      #app {
+        gap: 5px;
+        padding: calc(4px + env(safe-area-inset-top, 0px)) 6px 4px;
+        justify-content: space-between;
+      }
+      #hud {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        gap: 4px;
+        padding: 5px 8px;
+      }
+      .hud-group, .hud-group.right { justify-content: center; }
+      .cat-pill { padding: 2px 7px; font-size: 11px; }
+      .room-title { font-size: 12.5px; }
+      .room-sub { font-size: 10.5px; }
+      .hud-btn { padding: 3px 7px; font-size: 11.5px; }
+      #screen-wrap {
+        max-height: none;
+        flex: 0 1 auto;
+        width: 100%;
+      }
+      #hidden-tracker { display: none; }
+      #bottom-bar { justify-content: center; text-align: center; font-size: 11.5px; }
+      #touch-controls { display: flex; }
+      .card { padding: 14px 16px; }
+      .controls-grid { display: none; }
+    }
+
+    @media (orientation: landscape) and (max-height: 540px) and (pointer: coarse) {
+      #app { padding: 3px 8px; gap: 3px; }
+      #hud {
+        grid-template-columns: auto 1fr auto;
+        padding: 3px 8px;
+      }
+      #bottom-bar { display: none; }
+      #screen-wrap { max-height: calc(100vh - 52px); width: auto; }
+      #touch-controls {
+        position: fixed;
+        inset: auto 10px 8px 10px;
+        max-width: none;
+        pointer-events: none;
+        z-index: 8;
+      }
+      .dpad, .action-pad { pointer-events: auto; opacity: 0.85; }
+      .dpad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 40px); }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="hud">
+      <div class="hud-group">
+        <span class="cat-pill" id="pill-Mumi"><span class="cat-dot" style="background:#f59c42"></span>Mumi</span>
+        <span class="cat-pill" id="pill-Mila"><span class="cat-dot" style="background:#9eb2cc"></span>Mila</span>
+        <span class="cat-pill" id="pill-Mora"><span class="cat-dot" style="background:#2d263d"></span>Mora</span>
+      </div>
+      <div class="room-center">
+        <div class="room-title" id="room-badge">FLOR Y LAS 3 GATITAS</div>
+        <div class="room-sub" id="room-sub">Edición 32 bits · Objetos escondidos en toda la casa</div>
+      </div>
+      <div class="hud-group right">
+        <button class="hud-btn" id="btn-food" title="Usar Comida para que ronroneen [1 / F]">🐟 <span id="food-count">0</span></button>
+        <button class="hud-btn" id="btn-toy" title="Usar Juguete para que maúllen [2 / T]">🧶 <span id="toy-count">0</span></button>
+        <button class="hud-btn" id="btn-hint" title="Pedir una pista [H]">💡</button>
+        <button class="hud-btn" id="btn-album" title="Cartas de Enzo [C]">💌 <span id="letter-count">0</span>/4</button>
+        <button class="hud-btn" id="btn-fullscreen" title="Pantalla completa [F11]">⛶</button>
+        <button class="hud-btn" id="btn-audio" title="Activar/silenciar audio [M]">🔊</button>
+      </div>
+    </div>
+
+    <div id="screen-wrap">
+      <canvas id="game" width="480" height="300"></canvas>
+
+      <div id="dialogue" class="hidden">
+        <div>
+          <div id="dialogue-speaker">Flor</div>
+          <div id="dialogue-text">...</div>
+        </div>
+        <div id="dialogue-next">[E] ▼</div>
+      </div>
+
+      <!-- Pantalla de Título -->
+      <div id="overlay-title" class="overlay">
+        <div class="card">
+          <h1>FLOR Y LAS 3 GATITAS</h1>
+          <div class="edition-tag">✨ EDICIÓN 32 BITS · PC ✨</div>
+          <p>
+            <strong>Mumi</strong>, <strong>Mila</strong> y <strong>Mora</strong> se escondieron por las 4 habitaciones…<br/>
+            ¡y esta vez la <strong>comida</strong> y los <strong>juguetes</strong> también están escondidos dentro de muebles, cajones, cestos y rincones!
+          </p>
+          <div class="controls-grid">
+            <div><span class="key">WASD / ↑↓←→</span> Caminar</div>
+            <div><span class="key">E / Espacio</span> Revisar / Abrir</div>
+            <div><span class="key">1 / F</span> Usar Comida (Prrr♥)</div>
+            <div><span class="key">2 / T</span> Usar Juguete (Miau♪)</div>
+            <div><span class="key">H</span> Pista de Flor</div>
+            <div><span class="key">C</span> Cartas · <span class="key">M</span> Sonido</div>
+          </div>
+          <button class="btn-primary" id="btn-start">▶ COMENZAR AVENTURA</button>
+        </div>
+      </div>
+
+      <!-- Carta de Enzo -->
+      <div id="overlay-letter" class="overlay hidden">
+        <div class="letter-paper">
+          <div class="letter-seal">♥ CARTA SECRETA ♥</div>
+          <div class="letter-title" id="letter-title">Carta de Enzo (1/4)</div>
+          <div class="letter-body" id="letter-body">...</div>
+          <div class="letter-sign">— Con todo mi amor, Enzo ♥</div>
+          <button class="btn-primary" id="btn-close-letter">Guardar carta [E]</button>
+        </div>
+      </div>
+
+      <!-- Álbum -->
+      <div id="overlay-album" class="overlay hidden">
+        <div class="card">
+          <h1 style="font-size:22px;">💌 Álbum de Cartas de Enzo</h1>
+          <div class="album-list" id="album-list"></div>
+          <button class="btn-primary" id="btn-close-album">Volver al juego</button>
+        </div>
+      </div>
+
+      <!-- Victoria -->
+      <div id="overlay-victory" class="overlay hidden">
+        <div class="card">
+          <h1>¡FELICIDADES, FLOR!</h1>
+          <div class="edition-tag">♥ FINAL FELIZ · 32 BITS ♥</div>
+          <p>Encontraste a <strong>Mumi</strong>, <strong>Mila</strong> y <strong>Mora</strong> en las 4 habitaciones y descubriste todos los secretos escondidos en casa.</p>
+          <div class="stats-row" id="victory-stats"></div>
+          <p style="color: var(--rose); font-weight:700;">“besame mil veces cada día &lt;3” — Enzo</p>
+          <div>
+            <button class="btn-primary" id="btn-replay">↺ Jugar de nuevo</button>
+            <button class="btn-secondary" id="btn-victory-album">💌 Leer las 4 cartas</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="bottom-bar">
+      <span id="status-prompt">Usa WASD o Flechas para mover a Flor y [E] para revisar muebles y cajones.</span>
+      <span id="hidden-tracker">Living → Habitación → Patio → Cocina</span>
+    </div>
+
+    <!-- Controles táctiles para Android -->
+    <div id="touch-controls">
+      <div class="dpad" id="dpad">
+        <div></div><button class="tbtn" data-dir="up" aria-label="Arriba">▲</button><div></div>
+        <button class="tbtn" data-dir="left" aria-label="Izquierda">◀</button><div></div><button class="tbtn" data-dir="right" aria-label="Derecha">▶</button>
+        <div></div><button class="tbtn" data-dir="down" aria-label="Abajo">▼</button><div></div>
+      </div>
+      <div class="action-pad">
+        <button class="tbtn tbtn-action" id="t-food" aria-label="Usar Comida">🐟 Prrr</button>
+        <button class="tbtn tbtn-action tbtn-primary" id="t-interact" aria-label="Revisar">E · Ver</button>
+        <button class="tbtn tbtn-action" id="t-toy" aria-label="Usar Juguete">🧶 Miau</button>
+        <button class="tbtn tbtn-action" id="t-hint" aria-label="Pista">💡 Pista</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  //  MOTOR 32 BITS: Resolución virtual 480x300 (más detalle, luces y sombras)
+  // =========================================================================
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  const W = 480;
+  const H = 300;
+  const WALL_TOP = 50;
+
+  // Cartas exactas de Enzo (una por nivel)
+  const ENZO_LETTERS = [
+    {
+      room: 'Living',
+      text: 'Amor mio, si encuentras esta carta es por que las gatas se volvieron a esconder, no te olvides revisar en la cama , a Mumi siempre le ha gustado dormir'
+    },
+    {
+      room: 'Habitación',
+      text: 'Amor mio, nunca olvides cuanto te amo! Muuuaahhh!!'
+    },
+    {
+      room: 'Patio',
+      text: 'Amor mio, tenemos la racha activa? nuestras vidas depende de eso'
+    },
+    {
+      room: 'Cocina',
+      text: 'Amor mio, fué divertido? yo te amo demasiado y estoy enamorado de tus ojos hermosos , besame mil veces cada día <3'
+    }
+  ];
+
+  const CAT_INFO = {
+    Mumi: { name: 'Mumi', fur: '#f59c42', dark: '#b35c1e', light: '#ffe1b5', eye: '#2b1b12', pitch: 575 },
+    Mila: { name: 'Mila', fur: '#9fb2cc', dark: '#546680', light: '#eef5fc', eye: '#26402c', pitch: 695 },
+    Mora: { name: 'Mora', fur: '#2e273d', dark: '#171321', light: '#574c6e', eye: '#9ef571', pitch: 505 }
+  };
+
+  // =========================================================================
+  //  AUDIO 32 BITS (Web Audio API: melodía + acordes cálidos + SFX variados)
+  // =========================================================================
+  class SoundEngine32 {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+      this.timer = null;
+      this.stepIdx = 0;
+      this.playing = false;
+    }
+
+    unlock() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+      }
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      if (!this.playing && !this.muted) this.startMusic();
+    }
+
+    toggleMute() {
+      this.muted = !this.muted;
+      if (this.muted) this.stopMusic();
+      else { this.unlock(); this.startMusic(); }
+      return this.muted;
+    }
+
+    note(freq, dur, type = 'triangle', vol = 0.06, slide = null, delay = 0) {
+      if (this.muted || !this.ctx || freq <= 0) return;
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, slide), now + dur);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.03);
+    }
+
+    step() {
+      this.note(115 + Math.random() * 22, 0.045, 'triangle', 0.02, 72);
+    }
+
+    rustle() {
+      this.note(260, 0.06, 'square', 0.018, 170, 0);
+      this.note(210, 0.05, 'triangle', 0.022, 130, 0.05);
+    }
+
+    meow(base = 580) {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const osc2 = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc2.type = 'sine';
+      osc.frequency.setValueAtTime(base * 0.84, now);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.28, now + 0.11);
+      osc.frequency.exponentialRampToValueAtTime(base * 0.88, now + 0.36);
+      osc2.frequency.setValueAtTime(base * 1.68, now);
+      osc2.frequency.exponentialRampToValueAtTime(base * 2.1, now + 0.11);
+      osc2.frequency.exponentialRampToValueAtTime(base * 1.4, now + 0.36);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.095, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+      osc.connect(gain); osc2.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now); osc2.start(now);
+      osc.stop(now + 0.4); osc2.stop(now + 0.4);
+    }
+
+    purr() {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const lfo = this.ctx.createOscillator();
+      const lfoG = this.ctx.createGain();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(56, now);
+      lfo.type = 'sine';
+      lfo.frequency.setValueAtTime(23, now);
+      lfoG.gain.setValueAtTime(19, now);
+      lfo.connect(lfoG);
+      lfoG.connect(osc.frequency);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(290, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.08, now + 0.08);
+      gain.gain.setValueAtTime(0.08, now + 0.38);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now); lfo.start(now);
+      osc.stop(now + 0.68); lfo.stop(now + 0.68);
+    }
+
+    toyBell() {
+      this.note(1175, 0.08, 'sine', 0.045, 1340, 0);
+      this.note(1568, 0.1, 'triangle', 0.04, 1680, 0.06);
+      this.note(2093, 0.14, 'sine', 0.035, null, 0.12);
+    }
+
+    pickup() {
+      this.note(523, 0.08, 'triangle', 0.055, null, 0);
+      this.note(659, 0.08, 'triangle', 0.055, null, 0.06);
+      this.note(784, 0.1, 'sine', 0.06, null, 0.12);
+      this.note(1046, 0.18, 'sine', 0.06, null, 0.18);
+    }
+
+    letter() {
+      [523, 659, 784, 988, 1046, 1318].forEach((n, i) => this.note(n, 0.2, 'sine', 0.055, null, i * 0.085));
+    }
+
+    catFound() {
+      this.meow(650);
+      [523, 659, 784, 1046].forEach((n, i) => this.note(n, 0.2, 'triangle', 0.055, null, 0.18 + i * 0.09));
+    }
+
+    levelClear() {
+      [523, 659, 784, 659, 784, 1046, 1318].forEach((n, i) => this.note(n, 0.22, 'triangle', 0.05, null, i * 0.095));
+    }
+
+    startMusic() {
+      this.stopMusic();
+      if (this.muted) return;
+      this.playing = true;
+      // Progresión cálida 32 bits (melodía + bajo suave)
+      const mel = [392, 494, 587, 494, 440, 523, 659, 523, 392, 494, 659, 587, 523, 440, 392, 0];
+      const bass = [196, 196, 220, 220, 174, 174, 196, 196];
+      const tick = () => {
+        if (this.muted || !this.playing) return;
+        const i = this.stepIdx % mel.length;
+        this.note(mel[i], 0.34, 'sine', 0.02);
+        if (i % 2 === 0) this.note(bass[(i / 2) % bass.length], 0.65, 'triangle', 0.015);
+        this.stepIdx++;
+        this.timer = setTimeout(tick, 380);
+      };
+      tick();
+    }
+
+    stopMusic() {
+      this.playing = false;
+      if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+    }
+  }
+
+  const sfx = new SoundEngine32();
+
+  // =========================================================================
+  //  4 HABITACIONES AMPLIAS Y DETALLADAS (Comida y juguetes ESCONDIDOS!)
+  // =========================================================================
+  function createLevels() {
+    return [
+      // ---------------------------------------------------------------------
+      // NIVEL 1: LIVING (19 elementos — 3 comida oculta, 2 juguetes ocultos, 3 gatas, 1 carta)
+      // ---------------------------------------------------------------------
+      {
+        id: 'living',
+        number: 1,
+        name: 'NIVEL 1: LIVING',
+        shortName: 'Living',
+        theme: 'living',
+        spawn: { x: 234, y: 248 },
+        exit: { x: 218, y: 266, w: 44, h: 20, label: 'Ir a Habitación →' },
+        intro: '¡Las 3 gatitas, la comida y los juguetes están escondidos! Revisa cajones, mantas, cajas y biblioteca con [E].',
+        props: [
+          // Pared Norte
+          { id: 'reloj', kind: 'clock', x: 28, y: 24, w: 20, h: 42, solid: true, label: 'Reloj de pie', msg: 'Tic-tac... ¡Hora de encontrar a Mumi, Mila y Mora!' },
+          { id: 'mueble_tv', kind: 'tv_stand', x: 66, y: 36, w: 78, h: 30, solid: true, label: 'Cajón del mueble TV', item: { type: 'food', name: 'Palito de salmón' }, msg: '¡Abriste el cajón de la tele y había Comida escondida: Palito de salmón! Usa [1] para que ronroneen.' },
+          { id: 'chimenea', kind: 'fireplace', x: 196, y: 14, w: 88, h: 40, solid: true, label: 'Chimenea', msg: '¡Qué calorcito rico! En la repisa solo hay un adorno con forma de gato.' },
+          { id: 'mesa_aux_n', kind: 'side_table', x: 300, y: 38, w: 26, h: 24, solid: true, label: 'Mesita con taza', msg: 'Un té de manzanilla tibio. Ninguna gatita detrás.' },
+          { id: 'biblioteca', kind: 'bookshelf', x: 344, y: 18, w: 76, h: 40, solid: true, label: 'Biblioteca', item: { type: 'food', name: 'Croquetas de pollo' }, msg: '¡Detrás de unos libros había una bolsita escondida de Croquetas de pollo! (+1 Comida).' },
+          { id: 'planta_ne', kind: 'plant', x: 432, y: 30, w: 26, h: 34, solid: true, label: 'Helecho', msg: 'Hojas frescas y un poquito de tierra suelta.' },
+
+          // Zona media izquierda
+          { id: 'planta_nw', kind: 'plant_tall', x: 24, y: 102, w: 28, h: 38, solid: true, label: 'Monstera gigante', cat: 'Mila', msg: '¡Mila estaba escondida entre las hojas moviendo su colita! ♪ ¡Miau!' },
+          { id: 'sofa', kind: 'sofa', x: 94, y: 106, w: 96, h: 36, solid: true, label: 'Sofá grande', msg: 'Almohadones despeinados y pelitos naranjas. ¡Estuvieron durmiendo aquí!' },
+          { id: 'canasta_mantas', kind: 'basket', x: 198, y: 112, w: 28, h: 26, solid: true, label: 'Canasta de mantas', item: { type: 'toy', name: 'Ovillo de lana' }, msg: '¡Revolviste las mantas y encontraste un juguete escondido: Ovillo de lana! Usa [2] para que maúllen.' },
+          { id: 'mesa_centro', kind: 'coffee_table', x: 108, y: 164, w: 68, h: 28, solid: true, label: 'Mesita ratona', letter: 0, msg: '¡Encontraste un sobre con un corazón dibujado! Es una carta de Enzo...' },
+
+          // Zona media derecha
+          { id: 'sillon_der', kind: 'armchair', x: 294, y: 114, w: 42, h: 36, solid: true, label: 'Sillón acogedor', cat: 'Mumi', msg: '¡Mumi estaba hecha una bolita durmiendo en el sillón! ♥ Prrr.' },
+          { id: 'lampara_der', kind: 'lamp', x: 344, y: 108, w: 22, h: 32, solid: true, label: 'Lámpara de pie', msg: 'Ilumina todo el rincón de lectura.' },
+          { id: 'caja_carton', kind: 'box', x: 408, y: 126, w: 38, h: 30, solid: true, label: 'Caja de cartón', cat: 'Mora', msg: '¡Mora no se resiste a una caja! Te mira con sus ojazos verdes.' },
+
+          // Zona sur
+          { id: 'aparador_izq', kind: 'dresser', x: 28, y: 186, w: 58, h: 32, solid: true, label: 'Aparador', item: { type: 'food', name: 'Atún Rico' }, msg: '¡Escondida dentro del aparador había Comida: Atún Rico! (+1 Comida).' },
+          { id: 'lampara_sw', kind: 'lamp', x: 34, y: 238, w: 22, h: 30, solid: true, label: 'Velador antiguo', msg: 'Una luz suave color miel.' },
+          { id: 'puf_lectura', kind: 'pouf', x: 132, y: 228, w: 28, h: 24, solid: true, label: 'Puf de colores', item: { type: 'toy', name: 'Ratoncito de tela' }, msg: '¡Debajo del puf estaba escondido un Ratoncito de tela! (+1 Juguete).' },
+          { id: 'mesa_te', kind: 'side_table', x: 304, y: 204, w: 32, h: 24, solid: true, label: 'Mesita auxiliar', msg: 'Dos porta-vasos y la foto de una tarde en la playa.' },
+          { id: 'zapatero', kind: 'toy_chest', x: 368, y: 228, w: 46, h: 26, solid: true, label: 'Zapatero', msg: 'Zapatillas y pantuflas... ¡por suerte no se escondió nadie acá!' },
+          { id: 'perchero', kind: 'coat_rack', x: 432, y: 206, w: 24, h: 36, solid: true, label: 'Perchero', msg: 'Tu abrigo favorito con algunos pelitos blancos de Mila.' }
+        ]
+      },
+
+      // ---------------------------------------------------------------------
+      // NIVEL 2: HABITACIÓN (20 elementos — Mumi en la cama, 1 tímida, ítems ocultos)
+      // ---------------------------------------------------------------------
+      {
+        id: 'habitacion',
+        number: 2,
+        name: 'NIVEL 2: HABITACIÓN',
+        shortName: 'Habitación',
+        theme: 'bedroom',
+        spawn: { x: 234, y: 248 },
+        exit: { x: 218, y: 266, w: 44, h: 20, label: 'Ir al Patio →' },
+        intro: 'Habitación al anochecer: revisa la cama (como dijo Enzo) y busca los premios y juguetes ocultos.',
+        props: [
+          { id: 'mesita_izq', kind: 'nightstand', x: 24, y: 42, w: 26, h: 24, solid: true, label: 'Mesa de luz izquierda', letter: 1, msg: '¡Enzo dejó otra carta perfumada junto al velador!' },
+          { id: 'cama', kind: 'bed', x: 56, y: 34, w: 86, h: 80, solid: true, label: 'Cama matrimonial', cat: 'Mumi', msg: '¡Enzo tenía razón! Mumi estaba profundamente dormida entre las frazadas ♥' },
+          { id: 'mesita_der', kind: 'nightstand', x: 148, y: 42, w: 26, h: 24, solid: true, label: 'Mesa de luz derecha', item: { type: 'food', name: 'Sobrecito de pollo' }, msg: '¡Dentro del cajón había un Sobrecito de pollo escondido! (+1 Comida).' },
+          { id: 'placard', kind: 'wardrobe', x: 218, y: 18, w: 82, h: 48, solid: true, label: 'Placard grande', cat: 'Mora', requires: 'toy', shyMsg: '¡Se escucha un maullido travieso adentro del placard! Busca un Juguete oculto y pulsa [2] cerca.', msg: '¡Al escuchar el juguete, Mora salió corriendo del placard toda contenta! ♪ ¡Miau!' },
+          { id: 'planta_hab', kind: 'plant', x: 318, y: 32, w: 26, h: 32, solid: true, label: 'Lavanda en maceta', msg: 'Huele riquísimo y relaja antes de dormir.' },
+          { id: 'escritorio', kind: 'desk', x: 368, y: 34, w: 84, h: 36, solid: true, label: 'Escritorio', cat: 'Mila', msg: '¡Mila estaba escondida detrás de la notebook jugando con la luz! ♪ Miau.' },
+          { id: 'silla_desk', kind: 'pouf', x: 396, y: 80, w: 26, h: 22, solid: true, label: 'Silla acolchada', msg: 'Todavía tibiecita... ¡Mila acaba de saltar!' },
+
+          // Media
+          { id: 'baul_pie', kind: 'toy_chest', x: 74, y: 128, w: 50, h: 24, solid: true, label: 'Baúl al pie', item: { type: 'food', name: 'Premios de salmón' }, msg: '¡Al abrir el baúl aparecieron Premios de salmón escondidos! (+1 Comida).' },
+          { id: 'puff_rosa', kind: 'armchair', x: 230, y: 126, w: 40, h: 34, solid: true, label: 'Sillón rosa', msg: 'Muy mullido, con un hilito suelto.' },
+          { id: 'estante_hab', kind: 'bookshelf', x: 392, y: 126, w: 60, h: 34, solid: true, label: 'Estante de recuerdos', item: { type: 'toy', name: 'Cañita con plumas' }, msg: '¡Detrás de los peluches estaba la Cañita con plumas escondida! (+1 Juguete).' },
+          { id: 'comoda_izq', kind: 'dresser', x: 24, y: 168, w: 58, h: 32, solid: true, label: 'Cómoda', item: { type: 'food', name: 'Pescadito seco' }, msg: '¡En el cajón de las bufandas había Pescadito seco! (+1 Comida).' },
+          { id: 'tocador', kind: 'mirror', x: 102, y: 170, w: 30, h: 34, solid: true, label: 'Espejo tocador', msg: 'Flor sonríe frente al espejo: ¡qué ojos hermosos tienes!' },
+          { id: 'almohadones', kind: 'pouf', x: 192, y: 186, w: 30, h: 22, solid: true, label: 'Almohadón gigante', msg: 'Aplastado en forma de siesta de gatita.' },
+          { id: 'valija', kind: 'box', x: 314, y: 176, w: 42, h: 26, solid: true, label: 'Valija de viaje', msg: 'Llena de postales y recuerdos lindos.' },
+
+          // Sur
+          { id: 'lampara_pie', kind: 'lamp', x: 32, y: 236, w: 22, h: 32, solid: true, label: 'Lámpara cálida', msg: 'Tono atardecer muy tranquilo.' },
+          { id: 'zapatero_hab', kind: 'side_table', x: 112, y: 238, w: 40, h: 24, solid: true, label: 'Organizador', msg: 'Medias de invierno bien dobladas.' },
+          { id: 'librero_hab', kind: 'coffee_table', x: 294, y: 234, w: 46, h: 24, solid: true, label: 'Banqueta', msg: 'Revistas de decoración y un cuaderno con corazoncitos.' },
+          { id: 'canasto_ropa', kind: 'basket', x: 392, y: 204, w: 32, h: 28, solid: true, label: 'Canasto de ropa', item: { type: 'toy', name: 'Cascabel dorado' }, msg: '¡Entre la ropa limpia sonó un Cascabel dorado escondido! (+1 Juguete).' },
+          { id: 'perchero_hab', kind: 'coat_rack', x: 436, y: 224, w: 22, h: 34, solid: true, label: 'Perchero', msg: 'Tu bata suave preferida.' },
+          { id: 'cuadro_noche', kind: 'side_table', x: 324, y: 116, w: 24, h: 22, solid: true, label: 'Portarretrato', msg: 'Una foto de Flor, Enzo y las 3 gatitas juntos ♥' }
+        ]
+      },
+
+      // ---------------------------------------------------------------------
+      // NIVEL 3: PATIO (22 elementos — Jardín nocturno con luciérnagas y laberinto!)
+      // ---------------------------------------------------------------------
+      {
+        id: 'patio',
+        number: 3,
+        name: 'NIVEL 3: PATIO',
+        shortName: 'Patio',
+        theme: 'patio',
+        spawn: { x: 234, y: 250 },
+        exit: { x: 218, y: 266, w: 44, h: 20, label: 'Ir a Cocina →' },
+        intro: 'Patio iluminado: entre los arbustos hay 2 gatitas tímidas y 6 tesoros (comida y juguetes) escondidos.',
+        props: [
+          { id: 'arbusto_nw', kind: 'bush', x: 24, y: 38, w: 44, h: 34, solid: true, label: 'Arbusto florido', cat: 'Mila', requires: 'toy', shyMsg: '¡Las flores se mueven! Mila quiere jugar. Usa [2] Juguete cerca.', msg: '¡Mila saltó atrapando el juguete entre las flores! ♪ ¡Miau!' },
+          { id: 'cantero1', kind: 'flowers', x: 102, y: 40, w: 58, h: 26, solid: true, label: 'Cantero de girasoles', msg: 'Los girasoles duermen bajo las estrellas.' },
+          { id: 'banco_jardin', kind: 'bench', x: 196, y: 42, w: 88, h: 26, solid: true, label: 'Banco del jardín', letter: 2, msg: '¡Entre las tablas del banco encontraste una nota urgente de Enzo!' },
+          { id: 'cantero2', kind: 'flowers', x: 312, y: 40, w: 58, h: 26, solid: true, label: 'Cantero de rosas', msg: 'Aroma dulce y fresquito de noche.' },
+          { id: 'casita_gato', kind: 'cat_house', x: 396, y: 34, w: 54, h: 40, solid: true, label: 'Casita de madera', cat: 'Mumi', msg: '¡Mumi descubrió la casita del patio y se armó una siesta VIP! ♥ Prrr.' },
+
+          // Laberinto de setos
+          { id: 'seto1', kind: 'hedge', x: 86, y: 92, w: 72, h: 22, solid: true, label: 'Cerco verde', msg: 'Un arbusto frondoso y recortado.' },
+          { id: 'seto2', kind: 'hedge', x: 322, y: 92, w: 72, h: 22, solid: true, label: 'Cerco verde', msg: 'Se oyen grillos cantando cerquita.' },
+          { id: 'seto3', kind: 'hedge', x: 84, y: 184, w: 68, h: 22, solid: true, label: 'Cerco verde', msg: 'Un caminito secreto del jardín.' },
+          { id: 'seto4', kind: 'hedge', x: 326, y: 184, w: 68, h: 22, solid: true, label: 'Cerco verde', msg: 'Jazmines perfumando la noche.' },
+
+          // Centro
+          { id: 'farol_izq', kind: 'lantern', x: 172, y: 120, w: 18, h: 28, solid: true, label: 'Farol cálido', msg: 'Atrae pequeñas luciérnagas doradas.' },
+          { id: 'fuente', kind: 'fountain', x: 204, y: 112, w: 72, h: 52, solid: true, label: 'Fuente luminosa', msg: '¡Brilla preciosa! A las gatitas no les gusta mojarse.' },
+          { id: 'farol_der', kind: 'lantern', x: 290, y: 120, w: 18, h: 28, solid: true, label: 'Farol cálido', msg: 'Un rinconcito mágico del patio.' },
+
+          // Laterales y escondites de ítems
+          { id: 'caja_herr', kind: 'box', x: 24, y: 118, w: 36, h: 28, solid: true, label: 'Cajón de jardín', item: { type: 'toy', name: 'Ratón a cuerda' }, msg: '¡Entre las palitas encontraste un Ratón a cuerda escondido! (+1 Juguete).' },
+          { id: 'baul_jardin', kind: 'toy_chest', x: 26, y: 168, w: 42, h: 26, solid: true, label: 'Baúl exterior', item: { type: 'food', name: 'Bolsita de atún' }, msg: '¡Guardada en el baúl del patio había una Bolsita de atún! (+1 Comida).' },
+          { id: 'arbol_maceta', kind: 'tree_pot', x: 28, y: 220, w: 40, h: 42, solid: true, label: 'Árbol en maceta', cat: 'Mora', requires: 'food', shyMsg: '¡Dos ojazos verdes te espían detrás del tronco! Usa [1] Comida cerca.', msg: '¡Mora salió ronroneando al oler la comida rica! ♥ Prrr.' },
+
+          { id: 'parrilla', kind: 'grill', x: 408, y: 116, w: 46, h: 36, solid: true, label: 'Parrilla', item: { type: 'food', name: 'Latita gourmet' }, msg: '¡En el estante de la parrilla había una Latita gourmet! (+1 Comida).' },
+          { id: 'macetero_e', kind: 'plant_tall', x: 416, y: 170, w: 32, h: 34, solid: true, label: 'Macetero alto', item: { type: 'food', name: 'Premio trucha' }, msg: '¡Escondido tras las hojas había un Premio de trucha! (+1 Comida).' },
+          { id: 'arbusto_se', kind: 'bush', x: 402, y: 224, w: 46, h: 34, solid: true, label: 'Arbusto espeso', item: { type: 'toy', name: 'Plumero mágico' }, msg: '¡Entre las ramitas encontraste el Plumero mágico! (+1 Juguete).' },
+
+          // Sur interior
+          { id: 'regadera_rinc', kind: 'watering_can', x: 116, y: 234, w: 28, h: 22, solid: true, label: 'Regadera vacía', item: { type: 'toy', name: 'Pelota saltarina' }, msg: '¡Adentro de la regadera había una Pelota saltarina! (+1 Juguete).' },
+          { id: 'fogata', kind: 'campfire', x: 176, y: 204, w: 26, h: 24, solid: true, label: 'Mini fogón', msg: 'Chispitas cálidas suben hacia las estrellas.' },
+          { id: 'mesa_patio', kind: 'coffee_table', x: 286, y: 226, w: 48, h: 24, solid: true, label: 'Mesita patio', msg: 'Dos tazas vacías de la merienda de Flor y Enzo.' },
+          { id: 'banco_sw', kind: 'side_table', x: 158, y: 244, w: 26, h: 18, solid: true, label: 'Piedra decorativa', msg: 'Un sendero prolijo hasta la cocina.' }
+        ]
+      },
+
+      // ---------------------------------------------------------------------
+      // NIVEL 4: COCINA (22 elementos — Final épico con isla en bucle!)
+      // ---------------------------------------------------------------------
+      {
+        id: 'cocina',
+        number: 4,
+        name: 'NIVEL 4: COCINA',
+        shortName: 'Cocina',
+        theme: 'kitchen',
+        spawn: { x: 54, y: 244 },
+        exit: { x: 34, y: 266, w: 44, h: 20, label: '¡Ver final feliz!' },
+        intro: 'Cocina final: busca los premios y juguetes ocultos, haz salir a las 3 gatitas y lee la última carta de Enzo.',
+        props: [
+          { id: 'heladera', kind: 'fridge', x: 24, y: 18, w: 48, h: 56, solid: true, label: 'Heladera retro', item: { type: 'food', name: 'Atún especial' }, msg: '¡Abriste la heladera y encontraste el Atún especial guardado! (+1 Comida). También hay un post-it: “Te amo Flor”.' },
+          { id: 'alacena_izq', kind: 'dresser', x: 84, y: 34, w: 50, h: 32, solid: true, label: 'Alacena baja', item: { type: 'food', name: 'Crema de salmón' }, msg: '¡Escondida entre frascos había Crema de salmón! (+1 Comida).' },
+          { id: 'horno', kind: 'stove', x: 148, y: 28, w: 66, h: 40, solid: true, label: 'Cocina y horno', msg: '¡Huele a galletitas recién horneadas!' },
+          { id: 'pileta', kind: 'sink', x: 228, y: 28, w: 66, h: 40, solid: true, label: 'Mueble bajo pileta', item: { type: 'toy', name: 'Pelotita con luz' }, msg: '¡En el gabinete bajo la pileta estaba la Pelotita con luz! (+1 Juguete).' },
+          { id: 'planta_cocina', kind: 'plant', x: 308, y: 34, w: 28, h: 34, solid: true, label: 'Maceta aromáticas', msg: 'Albahaca y menta fresquita para cocinar.' },
+          { id: 'despensa', kind: 'wardrobe', x: 374, y: 18, w: 80, h: 50, solid: true, label: 'Despensa', cat: 'Mora', requires: 'toy', shyMsg: '¡Una patita negra asoma por la despensa! Usa [2] Juguete cerca.', msg: '¡Mora salió saltando feliz detrás del juguete! ♪ ¡Miau miau!' },
+
+          // Pared izquierda
+          { id: 'microondas', kind: 'dresser', x: 24, y: 108, w: 48, h: 32, solid: true, label: 'Cafetera y microondas', msg: 'Todo listo para el desayuno de mañana.' },
+          { id: 'carrito_te', kind: 'side_table', x: 28, y: 162, w: 36, h: 28, solid: true, label: 'Carrito de té', item: { type: 'toy', name: 'Cascabel arcoíris' }, msg: '¡En el cajoncito del carrito había un Cascabel arcoíris! (+1 Juguete).' },
+          { id: 'taburete_izq', kind: 'pouf', x: 84, y: 166, w: 22, h: 20, solid: true, label: 'Banquito', msg: 'Para alcanzar los estantes altos.' },
+
+          // Isla central en bucle
+          { id: 'isla_central', kind: 'island', x: 146, y: 118, w: 162, h: 46, solid: true, label: 'Isla de cocina', letter: 3, msg: '¡En el centro de la isla brilla la última carta secreta de Enzo!' },
+          { id: 'silla_1', kind: 'pouf', x: 170, y: 170, w: 24, h: 20, solid: true, label: 'Taburete 1', msg: 'Un poquito torcido por saltos felinos.' },
+          { id: 'silla_2', kind: 'pouf', x: 256, y: 170, w: 24, h: 20, solid: true, label: 'Taburete 2', msg: 'Limpio y ordenadito.' },
+
+          // Pared derecha
+          { id: 'estante_platos', kind: 'bookshelf', x: 396, y: 92, w: 56, h: 34, solid: true, label: 'Estante de platos', msg: 'Tazas pintadas a mano y platitos de postre.' },
+          { id: 'caja_compras', kind: 'box', x: 400, y: 144, w: 46, h: 34, solid: true, label: 'Caja de compras', cat: 'Mila', requires: 'any', shyMsg: '¡Se escucha una risita felina en la caja! Usa [1] Comida o [2] Juguete cerca.', msg: '¡Mila asomó sus bigotes feliz y salió corriendo hacia Flor! ♪ Miau!' },
+
+          // Sur
+          { id: 'tacho', kind: 'basket', x: 116, y: 224, w: 28, h: 28, solid: true, label: 'Cesto con tapa', msg: 'Con seguro anti-gatas. Todo en orden.' },
+          { id: 'frutera_isla', kind: 'side_table', x: 164, y: 228, w: 38, h: 24, solid: true, label: 'Mesada con frutera', item: { type: 'food', name: 'Leche tibia' }, msg: '¡Detrás de la frutera había un potecito con Leche tibia! (+1 Comida).' },
+          { id: 'canasta_pan', kind: 'basket', x: 222, y: 228, w: 34, h: 26, solid: true, label: 'Panera de madera', item: { type: 'toy', name: 'Ovillo brillante' }, msg: '¡Detrás de la panera estaba escondido un Ovillo brillante! (+1 Juguete).' },
+          { id: 'mesa_comedor', kind: 'dining_table', x: 312, y: 204, w: 108, h: 48, solid: true, label: 'Mesa con mantel', cat: 'Mumi', requires: 'food', shyMsg: '¡Algo naranjita ronronea bajo el mantel! Usa [1] Comida cerca para despertarla.', msg: '¡Mumi salió desperezándose por el olor a comida rica! ♥ Prrr.' },
+          { id: 'especiero', kind: 'side_table', x: 430, y: 214, w: 26, h: 30, solid: true, label: 'Especiero', msg: 'Canela, orégano y azúcar impalpable.' },
+          { id: 'reloj_cocina', kind: 'lamp', x: 348, y: 28, w: 18, h: 34, solid: true, label: 'Lámpara cocina', msg: 'Una luz súper cálida de medianoche.' },
+          { id: 'mesa_aux_coc', kind: 'pouf', x: 318, y: 120, w: 24, h: 20, solid: true, label: 'Banquito', msg: 'Desde acá suelen espiar cuando cocinan.' }
+        ]
+      }
+    ];
+  }
+
+  // =========================================================================
+  //  ESTADO Y UTILIDADES
+  // =========================================================================
+  let levels = createLevels();
+  let state = 'title';
+  let levelIdx = 0;
+  let foodCount = 0;
+  let toyCount = 0;
+  let totalFoodFound = 0;
+  let totalToysFound = 0;
+  let foundCats = { Mumi: false, Mila: false, Mora: false };
+  let readLetters = [false, false, false, false];
+  let activeDialogue = null;
+  let transitionAlpha = 0;
+  let transitionPhase = 'none';
+  let nextLevelTarget = null;
+  let globalTime = 0;
+  let footstepCd = 0;
+  let nearProp = null;
+  let effects = [];
+  let particles = [];
+  let followers = [];
+  const keys = {};
+  const touchDir = { up: false, down: false, left: false, right: false };
+
+  const player = { x: 234, y: 248, w: 14, h: 10, speed: 98, dir: 'up', moving: false, anim: 0 };
+
+  const hudRoom = document.getElementById('room-badge');
+  const hudSub = document.getElementById('room-sub');
+  const foodSpan = document.getElementById('food-count');
+  const toySpan = document.getElementById('toy-count');
+  const letterSpan = document.getElementById('letter-count');
+  const statusPrompt = document.getElementById('status-prompt');
+  const hiddenTracker = document.getElementById('hidden-tracker');
+  const dialogueBox = document.getElementById('dialogue');
+  const dialogueSpeaker = document.getElementById('dialogue-speaker');
+  const dialogueText = document.getElementById('dialogue-text');
+  const overlayTitle = document.getElementById('overlay-title');
+  const overlayLetter = document.getElementById('overlay-letter');
+  const overlayAlbum = document.getElementById('overlay-album');
+  const overlayVictory = document.getElementById('overlay-victory');
+  const btnAudio = document.getElementById('btn-audio');
+  const btnFullscreen = document.getElementById('btn-fullscreen');
+  const appRoot = document.getElementById('app');
+
+  const currentLevel = () => levels[levelIdx];
+  const allCatsFound = () => foundCats.Mumi && foundCats.Mila && foundCats.Mora;
+
+  function roomItemStats(lvl) {
+    let total = 0, found = 0;
+    for (const p of lvl.props) {
+      if (p.item) { total++; if (p.itemTaken) found++; }
+    }
+    return { found, total };
+  }
+
+  function spawnParticles(theme) {
+    particles = [];
+    const n = theme === 'patio' ? 30 : 18;
+    for (let i = 0; i < n; i++) {
+      particles.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: (Math.random() - 0.5) * (theme === 'patio' ? 16 : 8),
+        vy: theme === 'kitchen' ? -(8 + Math.random() * 14) : (Math.random() - 0.5) * 7,
+        phase: Math.random() * Math.PI * 2,
+        size: theme === 'patio' ? 2 : 1.5
+      });
+    }
+  }
+
+  function loadLevel(idx, keepLetters = true) {
+    levelIdx = idx;
+    const lvl = currentLevel();
+    player.x = lvl.spawn.x;
+    player.y = lvl.spawn.y;
+    player.dir = 'up';
+    player.moving = false;
+    foundCats = { Mumi: false, Mila: false, Mora: false };
+    followers = [];
+    effects = [];
+    // En cada nivel se reinician la comida y los juguetes disponibles
+    foodCount = 0;
+    toyCount = 0;
+    if (!keepLetters) {
+      totalFoodFound = 0;
+      totalToysFound = 0;
+      readLetters = [false, false, false, false];
+    }
+    spawnParticles(lvl.theme);
+    updateHUD();
+    showDialogue(lvl.shortName, lvl.intro);
+  }
+
+  function updateHUD() {
+    const lvl = currentLevel();
+    const st = roomItemStats(lvl);
+    hudRoom.textContent = lvl.name;
+    hudSub.textContent = `Objetos escondidos aquí: ${st.found}/${st.total} · Carta: ${readLetters[levelIdx] ? 'Leída ✓' : 'Oculta'}`;
+    foodSpan.textContent = String(foodCount);
+    toySpan.textContent = String(toyCount);
+    letterSpan.textContent = String(readLetters.filter(Boolean).length);
+    hiddenTracker.textContent = `Escondidos hallados: ${st.found}/${st.total} · Nivel ${lvl.number}/4`;
+    ['Mumi', 'Mila', 'Mora'].forEach(n => {
+      document.getElementById('pill-' + n).classList.toggle('found', !!foundCats[n]);
+    });
+  }
+
+  function showDialogue(speaker, text, onClose = null) {
+    activeDialogue = { speaker, text, onClose };
+    dialogueSpeaker.textContent = speaker;
+    dialogueText.textContent = text;
+    dialogueBox.classList.remove('hidden');
+  }
+
+  function closeDialogue() {
+    if (!activeDialogue) return;
+    const cb = activeDialogue.onClose;
+    activeDialogue = null;
+    dialogueBox.classList.add('hidden');
+    if (cb) cb();
+  }
+
+  function openLetter(idx) {
+    readLetters[idx] = true;
+    updateHUD();
+    const l = ENZO_LETTERS[idx];
+    document.getElementById('letter-title').textContent = `Carta de Enzo (${idx + 1}/4) — ${l.room}`;
+    document.getElementById('letter-body').textContent = `"${l.text}"`;
+    overlayLetter.classList.remove('hidden');
+    state = 'letter';
+    sfx.letter();
+    addEffect(player.x + 7, player.y - 18, '♥', '#ff94b8');
+  }
+
+  function closeLetter() {
+    overlayLetter.classList.add('hidden');
+    state = 'playing';
+    if (levelIdx === 3 && allCatsFound()) {
+      showDialogue('Flor', '¡Ya tienes la última carta y a las 3 gatitas! Ve a la puerta brillante para el final ♥');
+    }
+  }
+
+  function openAlbum() {
+    if (state === 'title') return;
+    const list = document.getElementById('album-list');
+    list.innerHTML = '';
+    ENZO_LETTERS.forEach((l, i) => {
+      const div = document.createElement('div');
+      if (readLetters[i]) {
+        div.className = 'album-item';
+        div.innerHTML = `<strong>Carta ${i + 1}/4 (${l.room}):</strong><br>"${l.text}"`;
+      } else {
+        div.className = 'album-item locked';
+        div.innerHTML = `<strong>Carta ${i + 1}/4 (${l.room}):</strong> Todavía está escondida...`;
+      }
+      list.appendChild(div);
+    });
+    overlayAlbum.classList.remove('hidden');
+    state = 'album';
+  }
+
+  function closeAlbum() {
+    overlayAlbum.classList.add('hidden');
+    state = !overlayVictory.classList.contains('hidden') ? 'victory' : 'playing';
+  }
+
+  function giveHint() {
+    if (state !== 'playing' || activeDialogue) return;
+    const lvl = currentLevel();
+    // Prioridad: si falta item para gatita tímida, sugerir buscar escondites; luego carta; luego gatita
+    const unfoundItem = lvl.props.find(p => p.item && !p.itemTaken);
+    if (unfoundItem) {
+      showDialogue('Pista de Flor 💡', `Siento que hay ${unfoundItem.item.type === 'food' ? 'comida rica' : 'un juguete'} escondido cerca de: “${unfoundItem.label}”.`);
+      return;
+    }
+    const letterProp = lvl.props.find(p => p.letter !== undefined && !p.letterTaken);
+    if (letterProp) {
+      showDialogue('Pista de Flor 💡', `¡No te olvides la carta de Enzo! Revisa: “${letterProp.label}”.`);
+      return;
+    }
+    const catProp = lvl.props.find(p => p.cat && !foundCats[p.cat]);
+    if (catProp) {
+      const extra = catProp.requires === 'food' ? ' (usa [1] Comida cerca)' : catProp.requires === 'toy' ? ' (usa [2] Juguete cerca)' : catProp.requires === 'any' ? ' (usa [1] o [2] cerca)' : '';
+      showDialogue('Pista de Flor 💡', `Creo que escuché a ${catProp.cat} cerca de: “${catProp.label}”${extra}.`);
+      return;
+    }
+    showDialogue('Pista de Flor 💡', '¡Ya encontraste todo en esta habitación! Pasa por la puerta brillante abajo.');
+  }
+
+  function showVictory() {
+    state = 'victory';
+    sfx.levelClear();
+    const readCount = readLetters.filter(Boolean).length;
+    document.getElementById('victory-stats').innerHTML = `
+      <div class="stat-box">🐱 Gatitas: 3/3 en 4 salas</div>
+      <div class="stat-box">🐟 Comida hallada: ${totalFoodFound}</div>
+      <div class="stat-box">🧶 Juguetes hallados: ${totalToysFound}</div>
+      <div class="stat-box">💌 Cartas de Enzo: ${readCount}/4</div>
+    `;
+    overlayVictory.classList.remove('hidden');
+  }
+
+  function addEffect(x, y, text, color = '#fff', ring = false) {
+    effects.push({ x, y, text, color, life: ring ? 1.55 : 1.35, maxLife: ring ? 1.55 : 1.35, ring, vy: ring ? 0 : -18 });
+  }
+
+  function triggerTool(type) {
+    sfx.unlock();
+    if (state !== 'playing' || activeDialogue) return;
+    if (type === 'food') {
+      if (foodCount <= 0) {
+        sfx.rustle();
+        showDialogue('Flor', '¡Aún no encontraste comida! Revisa cajones, alacenas, baúles o muebles para hallar premios ocultos.');
+        return;
+      }
+      sfx.purr();
+      addEffect(player.x + 7, player.y - 12, 'Prrr ♥', '#ff94b8', true);
+      reactCats('food');
+    } else {
+      if (toyCount <= 0) {
+        sfx.rustle();
+        showDialogue('Flor', '¡Aún no encontraste juguetes! Revisa mantas, cestos, cajas o estantes para hallar alguno.');
+        return;
+      }
+      sfx.toyBell();
+      addEffect(player.x + 7, player.y - 12, '♪ Cascabel', '#ffd978', true);
+      reactCats('toy');
+    }
+  }
+
+  function reactCats(toolType) {
+    const lvl = currentLevel();
+    const px = player.x + player.w / 2;
+    const py = player.y + player.h / 2;
+    const radius = 170 + (toolType === 'food' ? foodCount : toyCount) * 24;
+    let heard = 0;
+    for (const p of lvl.props) {
+      if (!p.cat || foundCats[p.cat]) continue;
+      const cx = p.x + p.w / 2;
+      const cy = p.y + p.h / 2;
+      const dist = Math.hypot(cx - px, cy - py);
+      if (dist <= radius) {
+        heard++;
+        const info = CAT_INFO[p.cat];
+        setTimeout(() => {
+          if (toolType === 'food') {
+            sfx.purr();
+            addEffect(cx, p.y - 4, `${info.name}: Prrr♥`, '#ffa4c4', true);
+          } else {
+            sfx.meow(info.pitch);
+            addEffect(cx, p.y - 4, `${info.name}: ¡Miau♪!`, '#ffd978', true);
+          }
+        }, 160 + heard * 120);
+
+        const rx = Math.max(p.x, Math.min(px, p.x + p.w));
+        const ry = Math.max(p.y, Math.min(py, p.y + p.h));
+        if (Math.hypot(px - rx, py - ry) < 56 && p.requires && (p.requires === toolType || p.requires === 'any')) {
+          p.coaxed = true;
+          addEffect(cx, p.y - 14, '¡Lista!', '#8ff0c9', false);
+        }
+      }
+    }
+    statusPrompt.textContent = heard > 0
+      ? (toolType === 'food' ? `¡${heard} gatita(s) ronronean al oler la comida!` : `¡${heard} gatita(s) maullaron al escuchar el juguete!`)
+      : 'Ninguna gatita escuchó desde aquí. Acércate a otra zona e intenta otra vez.';
+  }
+
+  function getNearProp() {
+    const px = player.x + player.w / 2;
+    const py = player.y + player.h / 2;
+    let fx = px, fy = py;
+    if (player.dir === 'up') fy -= 14;
+    if (player.dir === 'down') fy += 14;
+    if (player.dir === 'left') fx -= 14;
+    if (player.dir === 'right') fx += 14;
+    let best = null, bestD = 26;
+    for (const p of currentLevel().props) {
+      const rx = Math.max(p.x, Math.min(fx, p.x + p.w));
+      const ry = Math.max(p.y, Math.min(fy, p.y + p.h));
+      const d = Math.hypot(fx - rx, fy - ry);
+      if (d < bestD) { bestD = d; best = p; }
+    }
+    return best;
+  }
+
+  function isNearExit() {
+    const e = currentLevel().exit;
+    const px = player.x + player.w / 2;
+    const py = player.y + player.h / 2;
+    return px >= e.x - 12 && px <= e.x + e.w + 12 && py >= e.y - 24 && py <= e.y + e.h + 12;
+  }
+
+  function interact() {
+    sfx.unlock();
+    if (state === 'title') { startGame(); return; }
+    if (state === 'letter') { closeLetter(); return; }
+    if (state === 'album') { closeAlbum(); return; }
+    if (state !== 'playing') return;
+    if (activeDialogue) { closeDialogue(); return; }
+
+    if (allCatsFound() && isNearExit()) {
+      attemptExit();
+      return;
+    }
+
+    const p = getNearProp();
+    if (!p) { sfx.rustle(); return; }
+    p.checked = true;
+
+    if (p.letter !== undefined && !p.letterTaken) {
+      p.letterTaken = true;
+      showDialogue('Flor', p.msg, () => openLetter(p.letter));
+      return;
+    }
+
+    if (p.item && !p.itemTaken) {
+      p.itemTaken = true;
+      sfx.pickup();
+      if (p.item.type === 'food') {
+        foodCount++; totalFoodFound++;
+        addEffect(p.x + p.w / 2, p.y - 8, `+1 ${p.item.name}`, '#ff94b8');
+      } else {
+        toyCount++; totalToysFound++;
+        addEffect(p.x + p.w / 2, p.y - 8, `+1 ${p.item.name}`, '#ffd978');
+      }
+      updateHUD();
+      showDialogue('¡Objeto escondido!', p.msg);
+      return;
+    }
+
+    if (p.cat && !foundCats[p.cat]) {
+      const info = CAT_INFO[p.cat];
+      if (p.requires && !p.coaxed) {
+        sfx.meow(info.pitch * 0.9);
+        addEffect(p.x + p.w / 2, p.y - 6, p.requires === 'food' ? 'Prrr... 🐟?' : 'Miau... 🧶?', '#ffd978');
+        showDialogue(info.name, p.shyMsg);
+        return;
+      }
+      foundCats[p.cat] = true;
+      followers.push({ name: p.cat, x: p.x + p.w / 2, y: p.y + p.h / 2 });
+      sfx.catFound();
+      addEffect(p.x + p.w / 2, p.y - 12, `¡${info.name}! ♥`, '#8ff0c9');
+      updateHUD();
+
+      const after = allCatsFound() ? () => {
+        sfx.levelClear();
+        const st = roomItemStats(currentLevel());
+        const extra = st.found < st.total ? ` (Todavía quedan ${st.total - st.found} objeto(s) escondidos por si quieres juntarlos).` : '';
+        showDialogue('¡Genial!', `¡Encontraste a Mumi, Mila y Mora en ${currentLevel().shortName}!${extra} La puerta brillante abajo te lleva al siguiente paso.`);
+      } : null;
+      showDialogue(`¡Encontraste a ${info.name}!`, p.msg, after);
+      return;
+    }
+
+    sfx.rustle();
+    showDialogue(p.label, p.msg);
+  }
+
+  function attemptExit() {
+    if (transitionPhase !== 'none') return;
+    if (!readLetters[levelIdx] && !currentLevel().skipLetterWarned) {
+      currentLevel().skipLetterWarned = true;
+      showDialogue('Enzo ♥', '¡Psst! Todavía no leíste la carta de Enzo de esta habitación. Búscala, o pulsa [E] otra vez para avanzar.');
+      return;
+    }
+    if (levelIdx < 3) {
+      transitionPhase = 'out';
+      nextLevelTarget = levelIdx + 1;
+      sfx.levelClear();
+    } else {
+      showVictory();
+    }
+  }
+
+  function collides(nx, ny) {
+    if (nx < 18 || nx + player.w > W - 18 || ny < WALL_TOP || ny + player.h > H - 16) return true;
+    for (const p of currentLevel().props) {
+      if (!p.solid) continue;
+      if (nx < p.x + p.w - 3 && nx + player.w > p.x + 3 && ny < p.y + p.h - 2 && ny + player.h > p.y + 10) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // =========================================================================
+  //  UPDATE LOOP
+  // =========================================================================
+  function update(dt) {
+    globalTime += dt;
+
+    if (transitionPhase === 'out') {
+      transitionAlpha = Math.min(1, transitionAlpha + dt * 2.2);
+      if (transitionAlpha >= 1) { loadLevel(nextLevelTarget, true); transitionPhase = 'in'; }
+      return;
+    } else if (transitionPhase === 'in') {
+      transitionAlpha = Math.max(0, transitionAlpha - dt * 2.2);
+      if (transitionAlpha <= 0) transitionPhase = 'none';
+    }
+
+    for (const pt of particles) {
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.phase += dt * 2.4;
+      if (pt.x < 0) pt.x = W; if (pt.x > W) pt.x = 0;
+      if (pt.y < 0) pt.y = H; if (pt.y > H) pt.y = 0;
+    }
+
+    effects = effects.filter(ef => { ef.life -= dt; ef.y += ef.vy * dt; return ef.life > 0; });
+
+    if (state !== 'playing' || activeDialogue) { player.moving = false; return; }
+
+    let dx = 0, dy = 0;
+    if (keys.ArrowUp || keys.KeyW || touchDir.up) dy -= 1;
+    if (keys.ArrowDown || keys.KeyS || touchDir.down) dy += 1;
+    if (keys.ArrowLeft || keys.KeyA || touchDir.left) dx -= 1;
+    if (keys.ArrowRight || keys.KeyD || touchDir.right) dx += 1;
+
+    if (dx !== 0 || dy !== 0) {
+      const len = Math.hypot(dx, dy);
+      dx /= len; dy /= len;
+      player.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+      const sx = dx * player.speed * dt, sy = dy * player.speed * dt;
+      if (!collides(player.x + sx, player.y)) player.x += sx;
+      if (!collides(player.x, player.y + sy)) player.y += sy;
+      player.moving = true;
+      player.anim += dt * 11;
+      footstepCd -= dt;
+      if (footstepCd <= 0) { sfx.step(); footstepCd = 0.25; }
+    } else {
+      player.moving = false;
+    }
+
+    // Gatitas siguen a Flor
+    let tx = player.x + 7, ty = player.y + 4;
+    for (const f of followers) {
+      const d = Math.hypot(tx - f.x, ty - f.y);
+      if (d > 20) {
+        f.x += ((tx - f.x) / d) * 84 * dt;
+        f.y += ((ty - f.y) / d) * 84 * dt;
+      }
+      tx = f.x; ty = f.y;
+    }
+
+    nearProp = getNearProp();
+    if (allCatsFound() && isNearExit()) {
+      statusPrompt.textContent = `[E] ${currentLevel().exit.label}`;
+    } else if (nearProp) {
+      const tag = (nearProp.letter !== undefined && !nearProp.letterTaken) ? ' 💌' : nearProp.checked ? ' (revisado)' : '';
+      statusPrompt.textContent = `[E] Revisar ${nearProp.label}${tag}`;
+    } else {
+      statusPrompt.textContent = allCatsFound()
+        ? '¡Las 3 gatitas te siguen! Puedes seguir buscando extras o salir por la puerta brillante.'
+        : 'WASD/Flechas: caminar · [E]: revisar · [1]: Comida · [2]: Juguete · [H]: Pista';
+    }
+  }
+
+  // =========================================================================
+  //  RENDERIZADO 32 BITS (Gradientes suaves, rayos de luz, sombras y detalle)
+  // =========================================================================
+  function rrect(x, y, w, h, r, fill) {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(x, y, w, h, r);
+    } else {
+      ctx.rect(x, y, w, h);
+    }
+    ctx.fill();
+  }
+
+  function rect(x, y, w, h, fill) {
+    ctx.fillStyle = fill;
+    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  }
+
+  function drawGlow(x, y, rad, color, alpha = 0.26) {
+    const g = ctx.createRadialGradient(x, y, 2, x, y, rad);
+    g.addColorStop(0, color);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = g;
+    ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    ctx.restore();
+  }
+
+  function drawRoomBackground(lvl) {
+    const t = lvl.theme;
+    if (t === 'living') {
+      // Pared crema degradada 32 bits
+      const wg = ctx.createLinearGradient(0, 0, 0, WALL_TOP);
+      wg.addColorStop(0, '#f5dec0'); wg.addColorStop(1, '#d9b58e');
+      rect(0, 0, W, WALL_TOP, wg);
+      rect(0, 40, W, 10, '#a87b52');
+      // Piso madera cálida con veta
+      const fg = ctx.createLinearGradient(0, WALL_TOP, 0, H);
+      fg.addColorStop(0, '#b57b4c'); fg.addColorStop(1, '#8c5731');
+      rect(0, WALL_TOP, W, H - WALL_TOP, fg);
+      for (let y = WALL_TOP; y < H; y += 14) {
+        rect(0, y, W, 1, 'rgba(72,40,18,0.35)');
+        const off = ((y / 14) % 2) * 26;
+        for (let x = off; x < W; x += 52) rect(x, y, 1, 14, 'rgba(72,40,18,0.28)');
+      }
+      // Ventanas con rayos de sol suaves
+      [96, 360].forEach(wx => {
+        rect(wx, 6, 46, 28, '#5c3721');
+        const sky = ctx.createLinearGradient(wx, 9, wx, 31);
+        sky.addColorStop(0, '#78c9f5'); sky.addColorStop(1, '#dff5ff');
+        rect(wx + 3, 9, 40, 22, sky);
+        rect(wx + 22, 9, 2, 22, '#5c3721');
+        rect(wx + 3, 19, 40, 2, '#5c3721');
+        rect(wx - 4, 5, 7, 30, '#d96c7e');
+        rect(wx + 43, 5, 7, 30, '#d96c7e');
+        // Haz de luz
+        ctx.save();
+        ctx.globalAlpha = 0.08;
+        ctx.fillStyle = '#fff5b8';
+        ctx.beginPath();
+        ctx.moveTo(wx + 3, 34); ctx.lineTo(wx + 43, 34);
+        ctx.lineTo(wx + 80, 150); ctx.lineTo(wx - 10, 150);
+        ctx.fill();
+        ctx.restore();
+      });
+      // Cuadro decorativo
+      rrect(152, 8, 28, 20, 2, '#694025');
+      rrect(155, 11, 22, 14, 1, '#9be0b5');
+      // Alfombra bordada grande
+      rrect(86, 102, 274, 128, 8, '#8f3449');
+      rrect(92, 108, 262, 116, 6, '#c95f72');
+      rrect(104, 120, 238, 92, 4, '#f5d9b8');
+      rrect(114, 130, 218, 72, 3, '#d47482');
+      drawWalls('#5c3824', '#3b2316');
+    } else if (t === 'bedroom') {
+      const wg = ctx.createLinearGradient(0, 0, 0, WALL_TOP);
+      wg.addColorStop(0, '#c8b0e3'); wg.addColorStop(1, '#e6d3f2');
+      rect(0, 0, W, WALL_TOP, wg);
+      rect(0, 40, W, 10, '#8f72ad');
+      const fg = ctx.createLinearGradient(0, WALL_TOP, 0, H);
+      fg.addColorStop(0, '#d4b099'); fg.addColorStop(1, '#b58a72');
+      rect(0, WALL_TOP, W, H - WALL_TOP, fg);
+      for (let y = WALL_TOP; y < H; y += 16) {
+        rect(0, y, W, 1, 'rgba(92,58,42,0.22)');
+      }
+      // Ventana nocturna romántica
+      rect(170, 6, 42, 28, '#5a3d70');
+      const night = ctx.createLinearGradient(0, 8, 0, 32);
+      night.addColorStop(0, '#1e214d'); night.addColorStop(1, '#584480');
+      rect(173, 9, 36, 22, night);
+      rect(182, 13, 3, 3, '#fff6bf');
+      rect(198, 17, 2, 2, '#fff');
+      // Guirnalda
+      for (let x = 22; x < W - 22; x += 24) {
+        const py = 9 + Math.round(Math.sin(x * 0.08) * 3);
+        rect(x, py, 3, 3, Math.sin(globalTime * 3.5 + x) > 0 ? '#ffea9c' : '#ffb885');
+      }
+      // Alfombra lavanda
+      rrect(162, 114, 176, 112, 12, '#8b6fad');
+      rrect(170, 122, 160, 96, 9, '#bfa3e0');
+      rrect(182, 134, 136, 72, 6, '#f2e4ff');
+      drawWalls('#4f3563', '#311f40');
+    } else if (t === 'patio') {
+      const sky = ctx.createLinearGradient(0, 0, 0, 34);
+      sky.addColorStop(0, '#182447'); sky.addColorStop(1, '#31456e');
+      rect(0, 0, W, 34, sky);
+      // Cerca de madera
+      rect(0, 28, W, 22, '#5c3c28');
+      for (let x = 6; x < W; x += 14) rrect(x, 24, 11, 26, 2, '#734b32');
+      // Césped degradado 32 bits
+      const grass = ctx.createLinearGradient(0, WALL_TOP, 0, H);
+      grass.addColorStop(0, '#367549'); grass.addColorStop(1, '#265936');
+      rect(0, WALL_TOP, W, H - WALL_TOP, grass);
+      for (let y = 56; y < H - 16; y += 20) {
+        for (let x = 26; x < W - 24; x += 32) {
+          rect(x + ((y * 5) % 11), y, 2, 4, '#4ca163');
+          rect(x + 12, y + 8, 2, 3, '#1f4a2d');
+        }
+      }
+      // Senderos de piedra redondeadas
+      for (let y = 70; y <= 258; y += 20) rrect(222, y, 36, 14, 5, '#b8b3a8');
+      for (let x = 70; x <= 390; x += 26) rrect(x, 146, 20, 14, 5, '#c4bfb4');
+      // Guirnaldas cálidas colgantes
+      ctx.strokeStyle = 'rgba(40,28,22,0.7)';
+      ctx.beginPath(); ctx.moveTo(16, 18); ctx.quadraticCurveTo(W / 2, 42, W - 16, 18); ctx.stroke();
+      for (let x = 32; x < W - 30; x += 32) {
+        const ly = 20 + Math.round(Math.sin((x / W) * Math.PI) * 14);
+        rect(x, ly, 4, 4, '#ffe899');
+        drawGlow(x + 2, ly + 2, 22, '#ffdc80', 0.22);
+      }
+      drawWalls('#3f291c', '#24160f');
+    } else if (t === 'kitchen') {
+      const wg = ctx.createLinearGradient(0, 0, 0, WALL_TOP);
+      wg.addColorStop(0, '#eef4ee'); wg.addColorStop(1, '#d3e0d4');
+      rect(0, 0, W, WALL_TOP, wg);
+      for (let x = 0; x < W; x += 20) rect(x, 26, 1, 24, '#b8cbb9');
+      rect(0, 40, W, 10, '#c7926b');
+      // Piso damero suave 32 bits
+      for (let y = WALL_TOP; y < H; y += 20) {
+        for (let x = 0; x < W; x += 20) {
+          const even = ((x / 20) + (y / 20)) % 2 === 0;
+          rect(x, y, 20, 20, even ? '#f2e4cb' : '#85a68e');
+        }
+      }
+      // Ventana estrellada
+      rect(310, 6, 48, 26, '#5c402d');
+      rect(313, 9, 42, 20, '#182447');
+      rect(322, 13, 2, 2, '#fff'); rect(340, 16, 3, 3, '#ffe794');
+      drawWalls('#543d30', '#33241c');
+    }
+
+    // Tapete / puerta de salida
+    const e = lvl.exit;
+    const ready = allCatsFound();
+    rrect(e.x, e.y, e.w, e.h, 5, ready ? '#ffd978' : '#784e34');
+    rrect(e.x + 3, e.y + 3, e.w - 6, e.h - 6, 3, ready ? '#ff94b8' : '#9c6b49');
+    if (ready) {
+      drawGlow(e.x + e.w / 2, e.y + e.h / 2, 34, '#ffe180', 0.35);
+      const bob = Math.sin(globalTime * 6) * 2.5;
+      ctx.fillStyle = '#fff9d9';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('▼', e.x + e.w / 2, e.y - 3 + bob);
+    }
+  }
+
+  function drawWalls(outer, inner) {
+    rect(0, 0, 16, H, outer);
+    rect(W - 16, 0, 16, H, outer);
+    rect(0, H - 14, W, 14, outer);
+    rect(16, WALL_TOP, 2, H - WALL_TOP - 14, inner);
+    rect(W - 18, WALL_TOP, 2, H - WALL_TOP - 14, inner);
+    rect(0, H - 16, W, 2, inner);
+  }
+
+  function drawProp(p) {
+    // Sombra realista 32 bits
+    ctx.fillStyle = 'rgba(18, 8, 28, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(p.x + p.w / 2 + 1, p.y + p.h, p.w * 0.5, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    switch (p.kind) {
+      case 'fireplace':
+        rrect(p.x, p.y, p.w, p.h, 3, '#784735');
+        rrect(p.x + 5, p.y + 5, p.w - 10, p.h - 6, 2, '#9e6249');
+        rrect(p.x + 20, p.y + 13, p.w - 40, p.h - 13, 4, '#24161a');
+        const fh = 9 + Math.sin(globalTime * 11) * 3;
+        rrect(p.x + 32, p.y + p.h - fh - 3, 24, fh, 5, '#ff7326');
+        rrect(p.x + 37, p.y + p.h - fh + 1, 14, fh - 4, 4, '#ffe169');
+        drawGlow(p.x + p.w / 2, p.y + p.h - 6, 56, '#ff9a4a', 0.28);
+        break;
+      case 'clock':
+        rrect(p.x, p.y, p.w, p.h, 3, '#5c3824');
+        rrect(p.x + 3, p.y + 4, p.w - 6, 12, 6, '#fff5e1');
+        rect(p.x + p.w / 2, p.y + 7, 1, 4, '#2b1b14');
+        rect(p.x + p.w / 2, p.y + 10, 3, 1, '#2b1b14');
+        rrect(p.x + 6, p.y + 20, p.w - 12, 16, 2, '#ffd978');
+        break;
+      case 'tv_stand':
+        rrect(p.x, p.y + 14, p.w, 16, 2, '#6b442b');
+        rrect(p.x + 3, p.y + 17, p.w / 2 - 4, 10, 1, '#8c5c3d');
+        rrect(p.x + p.w / 2 + 1, p.y + 17, p.w / 2 - 4, 10, 1, '#8c5c3d');
+        rrect(p.x + 15, p.y - 4, 48, 22, 3, '#22212e');
+        const tv = ctx.createLinearGradient(0, p.y - 2, 0, p.y + 16);
+        tv.addColorStop(0, '#445275'); tv.addColorStop(1, '#2d3752');
+        rrect(p.x + 18, p.y - 1, 42, 16, 2, tv);
+        break;
+      case 'bookshelf':
+        rrect(p.x, p.y, p.w, p.h, 2, '#633c24');
+        rrect(p.x + 3, p.y + 3, p.w - 6, p.h - 6, 1, '#3d2415');
+        const bc = ['#d95f6e', '#5ca687', '#e8bb5f', '#6c8ed9', '#b57bd9', '#f08a5d'];
+        for (let row = 0; row < 2; row++) {
+          const by = p.y + 6 + row * 14;
+          rect(p.x + 3, by + 10, p.w - 6, 2, '#633c24');
+          for (let bx = p.x + 6; bx < p.x + p.w - 10; bx += 6) rect(bx, by, 4.5, 10, bc[(bx + row * 3) % bc.length]);
+        }
+        break;
+      case 'wardrobe':
+        rrect(p.x, p.y, p.w, p.h, 3, '#633c24');
+        rrect(p.x + 4, p.y + 4, p.w / 2 - 5, p.h - 8, 2, '#8c5939');
+        rrect(p.x + p.w / 2 + 1, p.y + 4, p.w / 2 - 5, p.h - 8, 2, '#8c5939');
+        rect(p.x + p.w / 2 - 6, p.y + p.h / 2, 3, 5, '#ffd978');
+        rect(p.x + p.w / 2 + 3, p.y + p.h / 2, 3, 5, '#ffd978');
+        break;
+      case 'sofa':
+        rrect(p.x, p.y, p.w, p.h, 6, '#752c40');
+        rrect(p.x + 6, p.y + 9, p.w - 12, p.h - 14, 5, '#c24e68');
+        rrect(p.x + 2, p.y + 4, 10, p.h - 8, 4, '#9c3c53');
+        rrect(p.x + p.w - 12, p.y + 4, 10, p.h - 8, 4, '#9c3c53');
+        rrect(p.x + 14, p.y + 13, 30, 14, 4, '#de7189');
+        rrect(p.x + 50, p.y + 13, 30, 14, 4, '#de7189');
+        break;
+      case 'armchair':
+        rrect(p.x, p.y, p.w, p.h, 6, '#663a70');
+        rrect(p.x + 5, p.y + 9, p.w - 10, p.h - 13, 5, '#a665b3');
+        rrect(p.x + 2, p.y + 4, 7, p.h - 8, 3, '#824b8c');
+        rrect(p.x + p.w - 9, p.y + 4, 7, p.h - 8, 3, '#824b8c');
+        break;
+      case 'pouf':
+        rrect(p.x, p.y + 3, p.w, p.h - 3, 8, '#c97ba0');
+        rrect(p.x + 3, p.y, p.w - 6, p.h - 6, 8, '#f0a3c7');
+        break;
+      case 'coffee_table':
+      case 'side_table':
+      case 'bench':
+        rrect(p.x, p.y + 5, p.w, p.h - 5, 3, '#694128');
+        rrect(p.x, p.y, p.w, p.h - 9, 3, '#ab7148');
+        rrect(p.x + 3, p.y + 2, p.w - 6, p.h - 13, 2, '#c98e63');
+        break;
+      case 'plant':
+      case 'plant_tall':
+      case 'tree_pot':
+        rrect(p.x + p.w * 0.2, p.y + p.h - 14, p.w * 0.6, 14, 3, '#b85c3d');
+        rrect(p.x + p.w * 0.14, p.y + p.h - 16, p.w * 0.72, 4, 2, '#d97b59');
+        ctx.fillStyle = '#2d7d47'; ctx.beginPath(); ctx.ellipse(p.x + p.w / 2, p.y + p.h * 0.4, p.w * 0.48, p.h * 0.36, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#4cb369'; ctx.beginPath(); ctx.ellipse(p.x + p.w / 2 - 2, p.y + p.h * 0.32, p.w * 0.38, p.h * 0.28, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#74d68c'; ctx.beginPath(); ctx.ellipse(p.x + p.w / 2 - 4, p.y + p.h * 0.24, p.w * 0.2, p.h * 0.15, 0, 0, Math.PI * 2); ctx.fill();
+        break;
+      case 'box':
+        rrect(p.x, p.y + 4, p.w, p.h - 4, 2, '#a37140');
+        rrect(p.x + 2, p.y + 2, p.w - 4, 9, 2, '#d4a36e');
+        rect(p.x + p.w / 2 - 1, p.y + 2, 2, p.h - 2, '#734b25');
+        break;
+      case 'bed':
+        rrect(p.x, p.y, p.w, p.h, 4, '#663d25');
+        rrect(p.x + 4, p.y + 8, p.w - 8, p.h - 12, 3, '#fff5eb');
+        rrect(p.x + 8, p.y + 11, 32, 18, 5, '#ffd9e8');
+        rrect(p.x + 46, p.y + 11, 32, 18, 5, '#d9edff');
+        rrect(p.x + 4, p.y + 32, p.w - 8, p.h - 36, 4, '#e36f8e');
+        rrect(p.x + 8, p.y + 36, p.w - 16, p.h - 44, 3, '#f59ab2');
+        rrect(p.x + 18, p.y + 44, 20, 14, 2, '#ffe19e');
+        rrect(p.x + 46, p.y + 44, 20, 14, 2, '#a6ebd1');
+        // Mumi durmiendo (pista de la carta 1 de Enzo!)
+        if (!foundCats.Mumi && p.cat === 'Mumi') {
+          const br = Math.sin(globalTime * 2.5);
+          rrect(p.x + 28, p.y + 36 + br, 24, 14, 6, '#f59c42');
+          rect(p.x + 30, p.y + 33 + br, 4, 4, '#f59c42');
+          rect(p.x + 45, p.y + 33 + br, 4, 4, '#f59c42');
+        }
+        break;
+      case 'nightstand':
+        rrect(p.x, p.y, p.w, p.h, 2, '#73472e');
+        rrect(p.x + 2, p.y + 2, p.w - 4, p.h - 6, 2, '#a36c49');
+        rect(p.x + 8, p.y + 14, p.w - 16, 2, '#ffd978');
+        break;
+      case 'desk':
+        rrect(p.x, p.y + 5, p.w, p.h - 5, 2, '#694128');
+        rrect(p.x + 2, p.y + 6, p.w - 4, p.h - 14, 2, '#ab7148');
+        rrect(p.x + 24, p.y + 2, 28, 17, 2, '#2d2b3b');
+        rrect(p.x + 27, p.y + 5, 22, 12, 1, '#85d6ff');
+        drawGlow(p.x + 38, p.y + 11, 22, '#85d6ff', 0.25);
+        break;
+      case 'dresser':
+        rrect(p.x, p.y, p.w, p.h, 2, '#6b4229');
+        rrect(p.x + 3, p.y + 4, p.w - 6, p.h - 7, 2, '#9e6846');
+        rect(p.x + 7, p.y + 11, p.w - 14, 2, '#5c3620');
+        rect(p.x + 7, p.y + 19, p.w - 14, 2, '#5c3620');
+        rect(p.x + p.w / 2 - 4, p.y + 7, 8, 2, '#ffd978');
+        rect(p.x + p.w / 2 - 4, p.y + 15, 8, 2, '#ffd978');
+        break;
+      case 'mirror':
+        rrect(p.x, p.y, p.w, p.h, 4, '#c99853');
+        rrect(p.x + 4, p.y + 4, p.w - 8, p.h - 10, 3, '#a6e4f7');
+        rect(p.x + 7, p.y + 7, 4, 12, '#e8faff');
+        break;
+      case 'toy_chest':
+        rrect(p.x, p.y + 4, p.w, p.h - 4, 3, '#78405c');
+        rrect(p.x + 2, p.y + 2, p.w - 4, 9, 3, '#b8688e');
+        rrect(p.x + p.w / 2 - 4, p.y + 8, 8, 6, 2, '#ffd978');
+        break;
+      case 'basket':
+        rrect(p.x, p.y + 5, p.w, p.h - 5, 6, '#8f6544');
+        rrect(p.x + 3, p.y + 2, p.w - 6, 9, 4, '#f0e7de');
+        rrect(p.x + 7, p.y + 4, p.w - 14, 5, 3, '#f29eb6');
+        break;
+      case 'lamp':
+      case 'lantern':
+        rect(p.x + p.w / 2 - 2, p.y + 12, 4, p.h - 12, '#4d3a2c');
+        rrect(p.x + 2, p.y, p.w - 4, 14, 5, '#ffe694');
+        drawGlow(p.x + p.w / 2, p.y + 7, 42, '#ffde82', 0.28);
+        break;
+      case 'coat_rack':
+        rect(p.x + 10, p.y + 2, 4, p.h - 2, '#5c3c24');
+        rrect(p.x + 4, p.y + 7, 16, 13, 3, '#4f85a6');
+        break;
+      case 'hedge':
+        rrect(p.x, p.y, p.w, p.h, 6, '#1c4d2d');
+        rrect(p.x + 3, p.y - 2, p.w - 6, p.h - 4, 5, '#2f7847');
+        rrect(p.x + 6, p.y, p.w - 12, 6, 4, '#4ca366');
+        break;
+      case 'bush':
+        rrect(p.x, p.y + 4, p.w, p.h - 4, 10, '#1e5231');
+        rrect(p.x + 3, p.y, p.w - 6, p.h - 6, 10, '#388a54');
+        rect(p.x + 8, p.y + 8, 5, 5, '#ff99b8');
+        rect(p.x + 26, p.y + 12, 5, 5, '#ffe885');
+        rect(p.x + 16, p.y + 18, 4, 4, '#fff');
+        break;
+      case 'cat_house':
+        rrect(p.x + 3, p.y + 12, p.w - 6, p.h - 12, 3, '#b57b4a');
+        rrect(p.x, p.y + 6, p.w, 10, 3, '#943c4c');
+        rrect(p.x + 5, p.y, p.w - 10, 9, 3, '#bf4f64');
+        rrect(p.x + p.w / 2 - 9, p.y + 20, 18, 18, 6, '#301b16');
+        break;
+      case 'fountain':
+        rrect(p.x, p.y + 6, p.w, p.h - 6, 18, '#8f8d88');
+        const wt = ctx.createRadialGradient(p.x + p.w / 2, p.y + p.h / 2, 4, p.x + p.w / 2, p.y + p.h / 2, 34);
+        wt.addColorStop(0, '#9be3ff'); wt.addColorStop(1, '#3b92bd');
+        rrect(p.x + 5, p.y + 10, p.w - 10, p.h - 14, 16, wt);
+        drawGlow(p.x + p.w / 2, p.y + p.h / 2, 52, '#78d9ff', 0.25);
+        const rp = Math.sin(globalTime * 4) * 3;
+        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+        ctx.beginPath(); ctx.ellipse(p.x + p.w / 2, p.y + p.h / 2 + 2, 16 + rp, 8 + rp * 0.4, 0, 0, Math.PI * 2); ctx.stroke();
+        rrect(p.x + p.w / 2 - 5, p.y + 14, 10, 12, 4, '#b8b5ad');
+        break;
+      case 'grill':
+        rrect(p.x + 5, p.y + 8, p.w - 10, 16, 4, '#363642');
+        rect(p.x + 8, p.y + 24, 4, 12, '#22222b');
+        rect(p.x + p.w - 12, p.y + 24, 4, 12, '#22222b');
+        rrect(p.x + 12, p.y + 2, p.w - 24, 6, 3, '#ff7340');
+        break;
+      case 'flowers':
+        rrect(p.x, p.y + 5, p.w, p.h - 5, 3, '#593e2c');
+        for (let fx = p.x + 6; fx < p.x + p.w - 6; fx += 10) {
+          rect(fx, p.y, 5, 9, '#3d8f50');
+          rrect(fx - 1, p.y - 3, 7, 6, 3, fx % 2 === 0 ? '#ffd84d' : '#ff99b8');
+        }
+        break;
+      case 'watering_can':
+        rrect(p.x + 6, p.y + 6, 16, 14, 4, '#5fa8c9');
+        rect(p.x + 2, p.y + 10, 6, 3, '#82c8e8');
+        break;
+      case 'campfire':
+        rrect(p.x + 2, p.y + 12, p.w - 4, 10, 5, '#6e5846');
+        const cf = 10 + Math.sin(globalTime * 10) * 3;
+        rrect(p.x + 6, p.y + 16 - cf, 14, cf, 6, '#ff7b29');
+        rrect(p.x + 9, p.y + 16 - cf + 3, 8, cf - 3, 4, '#ffe169');
+        drawGlow(p.x + p.w / 2, p.y + 12, 46, '#ff9d47', 0.34);
+        break;
+      case 'fridge':
+        rrect(p.x, p.y, p.w, p.h, 5, '#8ec9b8');
+        rrect(p.x + 3, p.y + 3, p.w - 6, 20, 3, '#c7f0e4');
+        rrect(p.x + 3, p.y + 25, p.w - 6, p.h - 28, 3, '#b2e3d5');
+        rrect(p.x + p.w - 9, p.y + 12, 3, 8, 2, '#4d7367');
+        rrect(p.x + p.w - 9, p.y + 34, 3, 12, 2, '#4d7367');
+        break;
+      case 'stove':
+        rrect(p.x, p.y, p.w, p.h, 3, '#dde3eb');
+        rrect(p.x + 6, p.y + 6, 20, 10, 3, '#32323d');
+        rrect(p.x + p.w - 26, p.y + 6, 20, 10, 3, '#32323d');
+        rrect(p.x + 10, p.y + 20, p.w - 20, 16, 2, '#292630');
+        rrect(p.x + 14, p.y + 23, p.w - 28, 10, 2, '#ff9c4a');
+        drawGlow(p.x + p.w / 2, p.y + 28, 36, '#ff9c4a', 0.2);
+        break;
+      case 'sink':
+        rrect(p.x, p.y, p.w, p.h, 3, '#cbbcae');
+        rrect(p.x + 10, p.y + 8, p.w - 20, 22, 4, '#87bad6');
+        rrect(p.x + p.w / 2 - 2, p.y + 2, 4, 10, 2, '#7a7e87');
+        if (Math.sin(globalTime * 6) > 0.5) rect(p.x + p.w / 2 - 1, p.y + 15, 2, 4, '#e6f9ff');
+        break;
+      case 'island':
+        rrect(p.x, p.y + 10, p.w, p.h - 10, 4, '#6e4e38');
+        rrect(p.x, p.y, p.w, 16, 4, '#f5ede1');
+        rrect(p.x + 4, p.y + 3, p.w - 8, 10, 3, '#fffaf2');
+        break;
+      case 'dining_table':
+        rrect(p.x, p.y + 10, p.w, p.h - 10, 4, '#694128');
+        rrect(p.x + 2, p.y, p.w - 4, p.h - 10, 5, '#f29eb6');
+        rrect(p.x + 8, p.y + 5, p.w - 16, p.h - 20, 4, '#ffd9e3');
+        break;
+    }
+
+    // Carta secreta de Enzo (sobre brillante flotando)
+    if (p.letter !== undefined && !p.letterTaken) {
+      const bob = Math.sin(globalTime * 4) * 2.5;
+      const lx = p.x + p.w / 2 - 8, ly = p.y - 11 + bob;
+      drawGlow(lx + 8, ly + 6, 20, '#ffd978', 0.35);
+      rrect(lx, ly, 16, 12, 2, '#fff4dd');
+      rrect(lx + 5, ly + 3, 6, 5, 2, '#e63963');
+    }
+
+    // Pequeño destello discreto cuando un mueble todavía esconde algo (muy sutil, estilo RPG 32 bits)
+    if (p.item && !p.itemTaken && Math.sin(globalTime * 3.2 + p.x) > 0.78) {
+      ctx.fillStyle = 'rgba(255, 248, 196, 0.85)';
+      ctx.fillRect(p.x + p.w - 8, p.y + 4, 2, 6);
+      ctx.fillRect(p.x + p.w - 10, p.y + 6, 6, 2);
+    }
+
+    // Etiqueta [E] flotante
+    if (nearProp === p && state === 'playing' && !activeDialogue) {
+      const bob = Math.sin(globalTime * 7) * 1.8;
+      const bx = p.x + p.w / 2 - 9, by = p.y - 18 + bob;
+      rrect(bx, by, 18, 13, 3, '#24142b');
+      rrect(bx + 1.5, by + 1.5, 15, 10, 2, '#ffd978');
+      ctx.fillStyle = '#24142b';
+      ctx.font = 'bold 9px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('E', bx + 9, by + 9.5);
+    }
+  }
+
+  function drawFlor(x, y) {
+    const step = player.moving ? Math.sin(player.anim) * 2 : 0;
+    const rx = Math.round(x), ry = Math.round(y);
+    ctx.fillStyle = 'rgba(18, 8, 28, 0.36)';
+    ctx.beginPath(); ctx.ellipse(rx + 7, ry + 10, 7, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+    // Piernas
+    rrect(rx + 3, ry + 4 + (step > 0 ? -1 : 0), 3, 6, 1, '#4a2d3d');
+    rrect(rx + 8, ry + 4 + (step < 0 ? -1 : 0), 3, 6, 1, '#4a2d3d');
+    // Vestido sombreado 32 bits
+    rrect(rx + 1, ry - 6, 12, 11, 3, '#d9577a');
+    rrect(rx + 2.5, ry - 5, 9, 8, 2, '#ff8fb1');
+    rect(rx + 2.5, ry, 9, 2, '#ffe8b8');
+    // Brazos
+    rrect(rx - 1, ry - 5, 3, 6, 1.5, '#ffd7bd');
+    rrect(rx + 12, ry - 5, 3, 6, 1.5, '#ffd7bd');
+    // Cabeza + pelo castaño + moño
+    rrect(rx + 1, ry - 17, 12, 11, 4, '#ffd7bd');
+    rrect(rx, ry - 19, 14, 6, 3, '#5c3322');
+    rrect(rx, ry - 16, 2.5, 11, 1.5, '#5c3322');
+    rrect(rx + 11.5, ry - 16, 2.5, 11, 1.5, '#5c3322');
+    rrect(rx + 5, ry - 21, 4, 3, 1.5, '#ffd978');
+    if (player.dir !== 'up') {
+      const ex = player.dir === 'left' ? -1.5 : player.dir === 'right' ? 1.5 : 0;
+      const blink = Math.sin(globalTime * 1.4) > 0.98;
+      if (!blink) {
+        rect(rx + 4 + ex, ry - 12, 2, 2.5, '#2b1b1e');
+        rect(rx + 8 + ex, ry - 12, 2, 2.5, '#2b1b1e');
+      }
+      rect(rx + 2.5 + ex, ry - 9.5, 2, 1.5, '#ff98ab');
+      rect(rx + 9.5 + ex, ry - 9.5, 2, 1.5, '#ff98ab');
+    }
+  }
+
+  function drawCat(name, x, y) {
+    const c = CAT_INFO[name];
+    const bob = Math.sin(globalTime * 8 + x) * 1;
+    ctx.fillStyle = 'rgba(18, 8, 28, 0.32)';
+    ctx.beginPath(); ctx.ellipse(x, y + 3, 6.5, 2.8, 0, 0, Math.PI * 2); ctx.fill();
+    rrect(x - 6, y - 5 + bob, 12, 7, 3, c.fur);
+    rrect(x - 3.5, y - 3 + bob, 7, 4, 2, c.light);
+    rrect(x + 5, y - 9 + bob, 2.5, 7, 1.5, c.dark);
+    rrect(x - 5, y - 12 + bob, 10, 8, 3, c.fur);
+    rect(x - 4.5, y - 14 + bob, 2.5, 3, c.fur);
+    rect(x + 2, y - 14 + bob, 2.5, 3, c.fur);
+    rect(x - 2.5, y - 9.5 + bob, 1.8, 2.2, c.eye);
+    rect(x + 1.2, y - 9.5 + bob, 1.8, 2.2, c.eye);
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+    const lvl = currentLevel();
+    drawRoomBackground(lvl);
+
+    const list = [];
+    for (const p of lvl.props) list.push({ y: p.y + p.h, fn: () => drawProp(p) });
+    list.push({ y: player.y + player.h, fn: () => drawFlor(player.x, player.y) });
+    for (const f of followers) list.push({ y: f.y + 3, fn: () => drawCat(f.name, f.x, f.y) });
+    list.sort((a, b) => a.y - b.y);
+    list.forEach(i => i.fn());
+
+    // Partículas ambientales
+    for (const pt of particles) {
+      const a = 0.3 + 0.55 * Math.abs(Math.sin(pt.phase));
+      ctx.fillStyle = lvl.theme === 'patio' ? `rgba(255,244,145,${a})` : `rgba(255,240,210,${a * 0.45})`;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Viñeta cálida en Patio / Habitación
+    if (lvl.theme === 'patio') {
+      const g = ctx.createRadialGradient(player.x + 7, player.y - 4, 34, player.x + 7, player.y - 4, 210);
+      g.addColorStop(0, 'rgba(255,235,175,0.03)');
+      g.addColorStop(1, 'rgba(14,18,40,0.44)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Efectos de sonido (ondas y textos flotantes)
+    for (const ef of effects) {
+      const a = Math.max(0, ef.life / ef.maxLife);
+      if (ef.ring) {
+        const r = (1 - a) * 56 + 10;
+        ctx.strokeStyle = ef.color;
+        ctx.globalAlpha = a * 0.85;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(ef.x, ef.y, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      ctx.globalAlpha = Math.min(1, a * 1.4);
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#140919';
+      ctx.fillText(ef.text, ef.x + 1, ef.y + 1);
+      ctx.fillStyle = ef.color;
+      ctx.fillText(ef.text, ef.x, ef.y);
+      ctx.globalAlpha = 1;
+    }
+
+    if (transitionAlpha > 0) {
+      ctx.fillStyle = `rgba(18,10,24,${transitionAlpha})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    sfx.unlock();
+    overlayTitle.classList.add('hidden');
+    state = 'playing';
+    loadLevel(0, false);
+  }
+
+  window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+    if (e.repeat) return;
+    if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') interact();
+    else if (e.code === 'Digit1' || e.code === 'KeyF') triggerTool('food');
+    else if (e.code === 'Digit2' || e.code === 'KeyT') triggerTool('toy');
+    else if (e.code === 'KeyH') giveHint();
+    else if (e.code === 'KeyC') { if (state === 'album') closeAlbum(); else openAlbum(); }
+    else if (e.code === 'KeyM') { const m = sfx.toggleMute(); btnAudio.textContent = m ? '🔇' : '🔊'; }
+    else if (e.code === 'Escape') { if (state === 'album') closeAlbum(); else if (state === 'letter') closeLetter(); }
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+  document.getElementById('btn-start').addEventListener('click', startGame);
+  document.getElementById('btn-close-letter').addEventListener('click', closeLetter);
+  document.getElementById('btn-close-album').addEventListener('click', closeAlbum);
+  document.getElementById('btn-album').addEventListener('click', () => { if (state === 'album') closeAlbum(); else openAlbum(); });
+  document.getElementById('btn-food').addEventListener('click', () => triggerTool('food'));
+  document.getElementById('btn-toy').addEventListener('click', () => triggerTool('toy'));
+  document.getElementById('btn-hint').addEventListener('click', giveHint);
+  document.getElementById('btn-replay').addEventListener('click', () => {
+    levels = createLevels();
+    overlayVictory.classList.add('hidden');
+    state = 'playing';
+    loadLevel(0, false);
+  });
+  document.getElementById('btn-victory-album').addEventListener('click', openAlbum);
+  dialogueBox.addEventListener('click', closeDialogue);
+  btnAudio.addEventListener('click', () => { const m = sfx.toggleMute(); btnAudio.textContent = m ? '🔇' : '🔊'; });
+  btnFullscreen.addEventListener('click', () => {
+    if (!document.fullscreenElement) appRoot.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.().catch(() => {});
+  });
+
+  // Controles táctiles Android (multi-touch suave)
+  document.querySelectorAll('[data-dir]').forEach(btn => {
+    const dir = btn.dataset.dir;
+    const set = (v) => {
+      touchDir[dir] = v;
+      btn.classList.toggle('pressed', v);
+    };
+    btn.addEventListener('pointerdown', e => { e.preventDefault(); sfx.unlock(); set(true); });
+    btn.addEventListener('pointerup', e => { e.preventDefault(); set(false); });
+    btn.addEventListener('pointercancel', () => set(false));
+    btn.addEventListener('pointerleave', () => set(false));
+  });
+  document.getElementById('t-interact').addEventListener('pointerdown', e => { e.preventDefault(); interact(); });
+  document.getElementById('t-food').addEventListener('pointerdown', e => { e.preventDefault(); triggerTool('food'); });
+  document.getElementById('t-toy').addEventListener('pointerdown', e => { e.preventDefault(); triggerTool('toy'); });
+  document.getElementById('t-hint').addEventListener('pointerdown', e => { e.preventDefault(); giveHint(); });
+
+  // Registro de Service Worker (offline para Android / PWA / APK)
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  spawnParticles('living');
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
